@@ -5,19 +5,24 @@ from __future__ import annotations
 from engines.sumbreak import Merge, Puzzle
 
 TIMES = {"x2": 2, "x4": 4}
+PLUS = {"+2": 2}
 
 
 def merged(dragged, onto):
     """What a merge leaves on the cell it is dropped on, as tried on LinkedIn
     on 2026-11-20: two equal numbers add up, and a x2 tile doubles the number
     it meets, whichever of them is dragged. A x4 tile (2026-11-27) multiplies
-    it by 4 the same way. Two such tiles don't merge."""
-    assert dragged in TIMES or onto in TIMES or dragged == onto, f"{dragged} and {onto} don't merge"
-    assert not (dragged in TIMES and onto in TIMES), f"{dragged} and {onto} don't merge"
-    if dragged in TIMES:
-        return TIMES[dragged] * onto
+    it by 4 the same way, and a +2 tile (2026-12-06) adds 2 to it. Two such
+    tiles don't merge."""
+    special = TIMES.keys() | PLUS.keys()
+    assert dragged in special or onto in special or dragged == onto, f"{dragged} and {onto} don't merge"
+    assert not (dragged in special and onto in special), f"{dragged} and {onto} don't merge"
+    if dragged in special:
+        dragged, onto = onto, dragged  # the number is `dragged` now; the sum stays on the target all the same
     if onto in TIMES:
         return TIMES[onto] * dragged
+    if onto in PLUS:
+        return PLUS[onto] + dragged
     return dragged + onto
 
 

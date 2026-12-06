@@ -1,38 +1,39 @@
 """Backtracking Sumbreak solver.
 
-A factor tile is a x2 or a x4 tile: it merges with any number next to it and
-multiplies it by 2 or 4. Numbers only grow, so a tile with the smallest number
-on the board can only ever merge with another tile of that number or with a
-factor tile, and that tile has to be its neighbour already (a factor tile
-that took another number first shows at least twice the smallest). Every
-smallest tile must merge (or nothing could be left but itself), so the
-smallest tiles are paired off first. Each one is a unit whose options are its
-merges: with a neighbour with the same number or a factor tile, either of
-them dragged onto the other.
+A special tile is a x2, x4 or +2 tile: it merges with any number next to it
+and multiplies it by 2 or 4, or adds 2 to it. Numbers only grow, so a tile
+with the smallest number on the board can only ever merge with another tile
+of that number or with a special tile, and that tile has to be its neighbour
+already (a special tile that took another number first shows more than the
+smallest). Every smallest tile must merge (or nothing could be left but
+itself), so the smallest tiles are paired off first. Each one is a unit whose
+options are its merges: with a neighbour with the same number or a special
+tile, either of them dragged onto the other.
 
 A merge is not an option if it leaves a board that can no longer end in one
 tile, which shows in one of four ways:
   * the tiles fall apart into groups with empty cells between them, which can
     never meet again;
-  * a number has no neighbour with its number, a smaller one that could
-    double up to it, or a factor tile: its neighbours only grow or leave, so
-    it is stuck;
+  * a number has no neighbour with its number or a smaller one, which could
+    grow to it, nor a special tile: its neighbours only grow or leave, so it
+    is stuck;
   * the smallest tiles can't each get a partner of their own;
-  * the tiles up to some number, in a group that touches, can't add up to
-    tiles of twice that number, even with what the group's factor tiles add.
+  * on a board without +2 tiles, the tiles up to some number, in a group that
+    touches, can't add up to tiles of twice that number, even with what the
+    group's factor tiles add.
 
 The search branches on the unit with the fewest options: one with none is a
 dead end, and one with a single option is forced. Boards it has already seen
 fail are not searched again. The search stops at the first solution. Every
 merge it makes, and every merge it takes back, is written to `trace`.
 
-Two factor tiles are never merged: no board has shown what that would do.
+Two special tiles are never merged: no board has shown what that would do.
 """
 
 from __future__ import annotations
 
 from ..common.trace import Trace
-from .model import FACTORS, Cell, Merge, Puzzle, Tile, merged
+from .model import ADDENDS, FACTORS, SPECIALS, Cell, Merge, Puzzle, Tile, merged
 
 Tiles = dict[Cell, Tile]
 
@@ -61,7 +62,7 @@ def solve(puzzle: Puzzle, trace: Trace | None = None) -> list[Merge] | None:
     numbers = _numbers(tiles)
     if len(tiles) > 1 and (
         not numbers
-        or not all(_doubles_to(min(numbers), number) for number in numbers)
+        or (_doubling(tiles) and not all(_doubles_to(min(numbers), number) for number in numbers))
         or _split(tiles)
         or _unpaired(tiles)
         or _uneven(tiles)
@@ -72,7 +73,14 @@ def solve(puzzle: Puzzle, trace: Trace | None = None) -> list[Merge] | None:
 
 
 def _numbers(tiles: Tiles) -> list[int]:
-    return [number for number in tiles.values() if number not in FACTORS]
+    return [number for number in tiles.values() if number not in SPECIALS]
+
+
+def _doubling(tiles: Tiles) -> bool:
+    """Has the board no +2 tile? Then merging and multiplying by 2 or 4 keep
+    each number's odd part, so a board that can end in one tile has only the
+    smallest number doubled, and stays that way."""
+    return not any(tile in ADDENDS for tile in tiles.values())
 
 
 def _options(tiles: Tiles) -> list[tuple[Merge, Tiles]]:
@@ -85,7 +93,7 @@ def _options(tiles: Tiles) -> list[tuple[Merge, Tiles]]:
             continue
         options = []
         for other in _neighbours(cell):
-            if tiles.get(other) == number or tiles.get(other) in FACTORS:
+            if tiles.get(other) == number or tiles.get(other) in SPECIALS:
                 for merge in (Merge(cell, other), Merge(other, cell)):
                     after = _after(tiles, merge)
                     if not _dead(after, merge):
@@ -122,14 +130,16 @@ def _dead(tiles: Tiles, merge: Merge) -> bool:
 
 
 def _stuck(cell: Cell, tiles: Tiles) -> bool:
-    """Has the number on `cell` no neighbour that has, or could double up to,
-    its number, nor a factor tile? A factor tile merges with any number, so
-    it is never stuck; one cut off from the rest is `_split`."""
+    """Has the number on `cell` no neighbour with its number or a smaller one,
+    nor a special tile? A smaller number could grow to it: on a board of the
+    smallest number doubled, every smaller number doubles up to it. A special
+    tile merges with any number, so it is never stuck; one cut off from the
+    rest is `_split`."""
     number = tiles[cell]
-    if number in FACTORS:
+    if number in SPECIALS:
         return False
     return not any(
-        tiles[other] in FACTORS or _doubles_to(tiles[other], number) for other in _neighbours(cell) if other in tiles
+        tiles[other] in SPECIALS or tiles[other] <= number for other in _neighbours(cell) if other in tiles
     )
 
 
@@ -160,7 +170,10 @@ def _uneven(tiles: Tiles) -> bool:
     needs factor tiles that add up to at least as many ones in binary as r
     has: one for a x2 tile, two for a x4 tile (3 is 11). Factor tiles count
     as low for every t, which joins the groups they touch. Every number is
-    the smallest doubled, which `solve` checks first."""
+    the smallest doubled, which `solve` checks first, so this asks nothing on
+    a board with a +2 tile."""
+    if not _doubling(tiles):
+        return False
     numbers = _numbers(tiles)
     smallest, largest = min(numbers), max(numbers)
     t = 2 * smallest  # for t = smallest, `_unpaired` asks more
@@ -179,7 +192,7 @@ def _uneven(tiles: Tiles) -> bool:
 
 def _unpaired(tiles: Tiles) -> bool:
     """Can't each smallest tile get a partner of its own, a neighbour with
-    its number or a factor tile?
+    its number or a special tile?
 
     Each smallest tile first merges with one of them, and a partner takes
     only one. Neighbours are on cells of different colours of a chessboard,
@@ -189,9 +202,9 @@ def _unpaired(tiles: Tiles) -> bool:
     gives them all one (Mendelsohn and Dulmage's theorem)."""
     smallest = min(_numbers(tiles))
     cells = {cell for cell, number in tiles.items() if number == smallest}
-    partners = cells | {cell for cell, number in tiles.items() if number in FACTORS}
+    partners = cells | {cell for cell, number in tiles.items() if number in SPECIALS}
     if partners == cells and 2 * sum(sum(cell) % 2 for cell in cells) != len(cells):
-        return True  # without factor tiles, as many smallest tiles on dark cells as on light ones
+        return True  # without special tiles, as many smallest tiles on dark cells as on light ones
     for colour in (0, 1):
         partner: dict[Cell, Cell] = {}  # a partner's cell -> the smallest tile it takes
 

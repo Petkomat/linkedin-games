@@ -3,7 +3,7 @@ import pytest
 from engines.sumbreak import DOUBLE, QUADRUPLE, solve
 from tests.helpers import solve_within
 
-from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, board
+from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, board
 from .generator import random_puzzle
 from .rules import assert_is_solution, tiles_after
 
@@ -38,6 +38,29 @@ def test_solves_the_sumbreak10_example_whose_x4_tile_multiplies_what_it_meets_by
     assert list(tiles_after(SUMBREAK10, merges).values()) == [64]
 
 
+def test_solves_the_sumbreak11_example_whose_plus2_tiles_add_2_to_what_they_meet():
+    # 1 1 1 / +2 2 +2 / 3 6 6: 3 and 6 are no 1 doubled, and the numbers add
+    # up to 20. The +2 tiles add 4, which makes 24: 12 + 12.
+    merges = solve(SUMBREAK11)
+
+    assert list(tiles_after(SUMBREAK11, merges).values()) == [24]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "+2 1 3",  # only the +2 tile dragged onto the 1 leaves its 3 next to the 3
+        "1 +2 \n . 3",  # only the 1 dragged onto the +2 tile leaves its 3 next to the 3
+        "3 3 +2 8",  # 3 + 3 meets the +2 tile, which makes 8 of their 6
+        "12 x2 3 +2 1",  # numbers that are no 1 doubled: 1 + 2 = 3, 3 + 3 = 6, 6 x 2 = 12, 12 + 12
+    ],
+)
+def test_a_plus2_tile_adds_2_to_any_number_next_to_it_either_way_round(text):
+    puzzle = board(text)
+
+    assert_is_solution(puzzle, solve(puzzle))
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -48,6 +71,9 @@ def test_solves_the_sumbreak10_example_whose_x4_tile_multiplies_what_it_meets_by
         "x2 x2",  # no board has shown that two x2 tiles merge, so they never are
         "4 x4 2",  # a x4 tile makes 8 of the 2 or 16 of the 4, never 4 of the 2
         "x2 x4",  # nor that a x2 and a x4 tile merge
+        "+2 x2",  # nor that a +2 tile merges with any of them
+        "1 3",  # without a +2 tile, numbers with different odd parts never meet
+        "+2 1 4",  # a +2 tile makes 3 of the 1 or 6 of the 4, never a pair
     ],
 )
 def test_a_board_that_cant_end_in_one_tile_has_no_solution(text):
