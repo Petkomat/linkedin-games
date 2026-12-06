@@ -1,6 +1,6 @@
 import pytest
 
-from engines.sumbreak import DOUBLE, QUADRUPLE, solve
+from engines.sumbreak import DOUBLE, PLUS_TWO, QUADRUPLE, solve
 from tests.helpers import solve_within
 
 from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, board
@@ -141,6 +141,21 @@ def test_solves_random_boards_with_x4_tiles_small_and_large_quickly(n, doubles, 
 
     assert sum(row.count(QUADRUPLE) for row in puzzle.numbers) == quadruples
     assert sum(row.count(DOUBLE) for row in puzzle.numbers) == doubles
+    assert_is_solution(puzzle, solve_within(solve, puzzle, seconds))
+
+
+@pytest.mark.parametrize("seed", range(10))
+@pytest.mark.parametrize(
+    ("n", "pluses", "doubles", "quadruples", "seconds"),
+    [(3, 2, 0, 0, 1.0), (4, 2, 1, 0, 1.0), (5, 3, 0, 0, 1.0), (6, 4, 1, 1, 1.0), (7, 6, 0, 0, 2.0), (8, 6, 2, 2, 3.0)],
+)
+def test_solves_random_boards_with_plus2_tiles_small_and_large_quickly(n, pluses, doubles, quadruples, seconds, seed):
+    # sumbreak11 has 2 on 3x3. With a +2 tile on the board, numbers need not
+    # be the smallest one doubled, and the solver does without the check
+    # that counts on it.
+    puzzle = random_puzzle(n, n, seed, doubles=doubles, quadruples=quadruples, pluses=pluses)
+
+    assert sum(row.count(PLUS_TWO) for row in puzzle.numbers) == pluses
     assert_is_solution(puzzle, solve_within(solve, puzzle, seconds))
 
 
