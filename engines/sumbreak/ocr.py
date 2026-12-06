@@ -9,8 +9,8 @@ show where the cells are.
 1. **Tiles:** the clearly coloured pixels are cut into blobs, the groups of
    them that touch. A blob is a tile if it is about as high as wide and fills
    most of its box: a square nearly all of it, a circle 79%. Text, confetti
-   and specks don't. A x2 or x4 tile may be a starburst that fills less; it
-   is known by its "×2" or "×4".
+   and specks don't. A special tile may fill less, as a +2 tile's diamond
+   does, or a starburst; it is known by its "×2", "×4" or "+2".
 2. **Board:** tiles whose middles are as high (or as far left) as each
    other's are in one row (column). The step between cells is the most usual
    distance from a tile to the nearest one in its row or column. On a board
@@ -23,7 +23,8 @@ show where the cells are.
    number of pitches.
 4. **Numbers:** a tile's number is printed in a darker shade of its colour.
    Its shades go to the shared glyph reader, unless they hold a sign: a mark
-   shorter than the digits, or an x. "×2" is a x2 tile, "×4" a x4 tile.
+   shorter than the digits, an x or a +. "×2" is a x2 tile, "×4" a x4 tile,
+   "+2" a +2 tile.
 5. **Refused:** a tile with any other sign, a mark the glyph reader finds
    like no digit, and a coloured shape on a cell that is no tile, raise
    ValueError. A tile not seen would be an empty cell.
@@ -176,9 +177,9 @@ def _blobs(mask: np.ndarray) -> list[_Tile]:
 
 
 def _is_tile(blob: _Tile, rgb: np.ndarray, colourful: np.ndarray) -> bool:
-    """Is `blob` about as high as wide, and does it fill most of its box? A x2
-    or x4 tile may fill less, as a starburst does, and shows it by its "x2"
-    or "x4"."""
+    """Is `blob` about as high as wide, and does it fill most of its box? A
+    special tile may fill less, as a +2 tile's diamond (0.54) or a starburst
+    does, and shows it by its "x2", "x4" or "+2"."""
     if blob.side < MIN_SIDE or blob.side < ROUND * max(blob.height, blob.width):
         return False
     filled = colourful[blob.box].mean()
@@ -258,8 +259,9 @@ def _cell(middle: tuple[float, float], grid: GridGeometry) -> tuple[int, int] | 
 
 def _label(box: np.ndarray, colourful: np.ndarray) -> Tile | None:
     """What a tile shows, from the pixels of its box: its number, DOUBLE for
-    "x2" and QUADRUPLE for "x4", what else it shows if it has a sign ("x",
-    "x16", "an unknown sign"), or None if it shows nothing.
+    "x2", QUADRUPLE for "x4" and PLUS_TWO for "+2", what else it shows if it
+    has a sign ("x", "x16", "+", "+6", "an unknown sign"), or None if it shows
+    nothing.
 
     The tile's own colour is the most common one in it. The ink is the pixels
     darker than halfway to its darkest: the paler edges of small, blurry
@@ -271,8 +273,9 @@ def _label(box: np.ndarray, colourful: np.ndarray) -> Tile | None:
     circle matched a 3 only 0.572, too little to be read.
 
     The digits of a number are all as tall. A shorter mark is a sign, and so
-    is an x of any height: the result screen's icon shows a tile with only an
-    x on it. An x before the digits stands for "times"; any other sign is not
+    is an x or a + of any height: the result screen's icon shows a tile with
+    only an x on it, and the + of "+2" is 0.86 as tall as its 2. An x before
+    the digits stands for "times", a + for "plus"; any other sign is not
     known, and neither is a mark as tall as the digits that the glyph reader
     finds like no digit. A speck is no mark."""
     brightness = box.mean(axis=2)
