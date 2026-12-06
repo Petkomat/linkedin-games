@@ -3,7 +3,7 @@ import pytest
 from engines.sumbreak import DOUBLE, PLUS_TWO, QUADRUPLE, solve
 from tests.helpers import solve_within
 
-from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, board
+from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, board
 from .generator import random_puzzle
 from .rules import assert_is_solution, tiles_after
 
@@ -44,6 +44,13 @@ def test_solves_the_sumbreak11_example_whose_plus2_tiles_add_2_to_what_they_meet
     merges = solve(SUMBREAK11)
 
     assert list(tiles_after(SUMBREAK11, merges).values()) == [24]
+
+
+def test_solves_the_sumbreak12_example_with_four_plus2_tiles_on_4x4():
+    # Its numbers add up to 92, and its four +2 tiles add 8: 100.
+    merges = solve(SUMBREAK12)
+
+    assert list(tiles_after(SUMBREAK12, merges).values()) == [100]
 
 
 @pytest.mark.parametrize(

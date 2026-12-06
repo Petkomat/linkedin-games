@@ -6,7 +6,7 @@ from engines.common.actions import Button, Drag, Think
 from engines.sumbreak.moves import moves
 from tests.helpers import solve_within
 
-from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, board
+from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, board
 from .generator import random_puzzle
 from .rules import merged
 
@@ -76,10 +76,11 @@ def test_a_x4_tile_multiplies_what_it_is_dragged_onto_or_what_is_dragged_onto_it
     assert list(final.values()) == [64]
 
 
-def test_a_plus2_tile_adds_2_to_what_it_is_dragged_onto_or_what_is_dragged_onto_it():
-    final = play(SUMBREAK11, moves(SUMBREAK11))[-1]
+@pytest.mark.parametrize(("puzzle", "last"), [(SUMBREAK11, 24), (SUMBREAK12, 100)])
+def test_a_plus2_tile_adds_2_to_what_it_is_dragged_onto_or_what_is_dragged_onto_it(puzzle, last):
+    final = play(puzzle, moves(puzzle))[-1]
 
-    assert list(final.values()) == [24]
+    assert list(final.values()) == [last]
 
 
 def test_wrong_merges_are_made_and_then_undone():

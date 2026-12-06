@@ -8,7 +8,7 @@ from engines.sumbreak import DOUBLE, PLUS_TWO, QUADRUPLE, Puzzle
 from engines.sumbreak.ocr import read_puzzle, scan
 from tests.helpers import example
 
-from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, board
+from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, board
 from .generator import random_puzzle
 from .pictures import MARGIN, drawn
 
@@ -74,14 +74,21 @@ def test_reads_a_x4_tile_as_a_tile_that_multiplies_by_4(scale):
     assert read_puzzle(page) == SUMBREAK10
 
 
+@pytest.mark.parametrize(
+    ("screenshot", "puzzle"),
+    [
+        ("sumbreak11.png", SUMBREAK11),  # 3x3
+        ("sumbreak12.png", SUMBREAK12),  # 4x4, with empty cells drawn as small beige discs
+    ],
+)
 @pytest.mark.parametrize("scale", [1, 1.5, 2])
-def test_reads_a_plus2_tile_as_a_tile_that_adds_2(scale):
+def test_reads_a_plus2_tile_as_a_tile_that_adds_2(screenshot, puzzle, scale):
     # The daily check of 2026-12-06 refused it as a shape that is no tile
     # (issue #55): a purple diamond, which fills only half its box.
-    page = Image.open(example("sumbreak", "sumbreak11.png"))
+    page = Image.open(example("sumbreak", screenshot))
     page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
 
-    assert read_puzzle(page) == SUMBREAK11
+    assert read_puzzle(page) == puzzle
 
 
 def sumbreak5_with_its_top_x2_showing(sign: str) -> Image.Image:

@@ -77,3 +77,14 @@ SUMBREAK11 = board("""
     +2  2 +2
      3  6  6
 """)
+
+# Typed in from examples/sumbreak/sumbreak12.png: what another guest saw on
+# 2026-12-06 (Sumbreak #19), a 4x4 board with three empty cells, small beige
+# discs, and four +2 tiles. Its numbers add up to 92; with the +2 tiles, 100.
+# The guest player won it.
+SUMBREAK12 = board("""
+     .  1  3  .
+     1  1 +2  5
+     1 +2  6 +2
+     . 50 +2 24
+""")
