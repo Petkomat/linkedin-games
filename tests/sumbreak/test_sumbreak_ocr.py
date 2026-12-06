@@ -8,7 +8,7 @@ from engines.sumbreak import DOUBLE, Puzzle
 from engines.sumbreak.ocr import read_puzzle, scan
 from tests.helpers import example
 
-from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, board
+from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, board
 from .generator import random_puzzle
 from .pictures import MARGIN, drawn
 
@@ -74,6 +74,16 @@ def test_reads_a_x4_tile_as_a_tile_that_multiplies_by_4(scale):
     assert read_puzzle(page) == SUMBREAK10
 
 
+@pytest.mark.parametrize("scale", [1, 1.5, 2])
+def test_reads_a_plus2_tile_as_a_tile_that_adds_2(scale):
+    # The daily check of 2026-12-06 refused it as a shape that is no tile
+    # (issue #55): a purple diamond, which fills only half its box.
+    page = Image.open(example("sumbreak", "sumbreak11.png"))
+    page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
+
+    assert read_puzzle(page) == SUMBREAK11
+
+
 def sumbreak5_with_its_top_x2_showing(sign: str) -> Image.Image:
     """sumbreak5.png with the 2 of its top x2 tile rubbed out, and for "x16"
     the 16 of the bottom left tile printed there instead, in the x2's ink.
@@ -101,6 +111,37 @@ def test_a_tile_with_a_sign_other_than_x2_is_refused_not_read_as_a_number(sign):
         scan(sumbreak5_with_its_top_x2_showing(sign))
 
 
+def sumbreak11_with_its_left_plus2_showing(sign: str) -> Image.Image:
+    """sumbreak11.png with the 2 of its left +2 tile rubbed out, and for "+6"
+    the 6 of the bottom middle tile printed there instead, in the +2's ink.
+
+    The 2 spans x 512-521, y 334-347 on a purple diamond (214, 149, 255)
+    around (509, 341), 35 px from its middle to a corner; the 6 spans x
+    635-644, y 465-478, and its ink is darker than 115."""
+    pixels = np.asarray(Image.open(example("sumbreak", "sumbreak11.png")).convert("RGB")).copy()
+    two = pixels[334:348, 512:522]
+    ink = two.reshape(-1, 3)[two.mean(axis=2).argmin()]
+    six = pixels[465:479, 635:645].mean(axis=2) < 115
+    pixels[332:350, 510:524] = (214, 149, 255)
+    if sign == "+6":
+        pixels[334:348, 512:522][six] = ink
+    return Image.fromarray(pixels)
+
+
+@pytest.mark.parametrize(
+    "sign",
+    [
+        "+",  # a + alone
+        "+6",  # no board has shown one, so what it does is not known
+    ],
+)
+def test_a_tile_with_a_plus_and_no_known_addend_is_refused(sign):
+    # On a diamond, which fills too little of its box to pass as a tile
+    # unless it shows a known special tile.
+    with pytest.raises(ValueError, match="row 2, column 1"):
+        scan(sumbreak11_with_its_left_plus2_showing(sign))
+
+
 def sumbreak5_with_its_16_showing(sign: str) -> Image.Image:
     """sumbreak5.png with the 16 of its bottom left tile rubbed out, and a +
     or a five-pointed star printed there instead, in the 16's ink.
@@ -119,14 +160,20 @@ def sumbreak5_with_its_16_showing(sign: str) -> Image.Image:
     return page
 
 
-@pytest.mark.parametrize("sign", ["+", "star"])
+@pytest.mark.parametrize(
+    ("sign", "seen"),
+    [
+        ("+", r"\+"),  # known as a sign since +2 tiles (sumbreak11.png), but not alone
+        ("star", "an unknown sign"),
+    ],
+)
 @pytest.mark.parametrize("scale", [1, 2])
-def test_a_tile_with_a_symbol_as_tall_as_digits_is_refused_not_read_as_the_nearest_digit(sign, scale):
+def test_a_tile_with_a_symbol_as_tall_as_digits_is_refused_not_read_as_the_nearest_digit(sign, seen, scale):
     # Before, the shared glyph reader answered with its nearest digit: + read as 1.
     page = sumbreak5_with_its_16_showing(sign)
     page = page.resize((scale * page.width, scale * page.height), Image.LANCZOS)
 
-    with pytest.raises(ValueError, match="showing an unknown sign in row 3, column 1"):
+    with pytest.raises(ValueError, match=f"showing {seen} in row 3, column 1"):
         scan(page)
 
 
