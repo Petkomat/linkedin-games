@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from engines.sumbreak import FACTORS, Puzzle
+from engines.sumbreak import SPECIALS, Puzzle
 
 
 def board(text: str) -> Puzzle:
     """A board typed as numbers separated by spaces, one line per row; "." is an
-    empty cell, "x2" a tile that doubles what it merges with and "x4" one that
-    multiplies it by 4."""
+    empty cell, "x2" a tile that doubles what it merges with, "x4" one that
+    multiplies it by 4 and "+2" one that adds 2 to it."""
     return Puzzle(
         tuple(
-            tuple(None if word == "." else word if word in FACTORS else int(word) for word in line.split())
+            tuple(None if word == "." else word if word in SPECIALS else int(word) for word in line.split())
             for line in text.strip().splitlines()
             if line.strip()
         )
@@ -65,4 +65,26 @@ SUMBREAK10 = board("""
      1  1  2
      8 x4  2
     32  8  4
+""")
+
+# Typed in from examples/sumbreak/sumbreak11.png, the daily board of
+# 2026-12-06, which the daily guest check refused (issue #55): the first +2
+# tiles, purple diamonds with "+2" on them, and the first numbers that are no
+# 1 doubled, 3 and 6. Without the +2 tiles its numbers add up to 20; with
+# them, 24.
+SUMBREAK11 = board("""
+     1  1  1
+    +2  2 +2
+     3  6  6
+""")
+
+# Typed in from examples/sumbreak/sumbreak12.png: what another guest saw on
+# 2026-12-06 (Sumbreak #19), a 4x4 board with three empty cells, small beige
+# discs, and four +2 tiles. Its numbers add up to 92; with the +2 tiles, 100.
+# The guest player won it.
+SUMBREAK12 = board("""
+     .  1  3  .
+     1  1 +2  5
+     1 +2  6 +2
+     . 50 +2 24
 """)

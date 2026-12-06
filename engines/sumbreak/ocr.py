@@ -9,8 +9,8 @@ show where the cells are.
 1. **Tiles:** the clearly coloured pixels are cut into blobs, the groups of
    them that touch. A blob is a tile if it is about as high as wide and fills
    most of its box: a square nearly all of it, a circle 79%. Text, confetti
-   and specks don't. A x2 or x4 tile may be a starburst that fills less; it
-   is known by its "×2" or "×4".
+   and specks don't. A special tile may fill less, as a +2 tile's diamond
+   does, or a starburst; it is known by its "×2", "×4" or "+2".
 2. **Board:** tiles whose middles are as high (or as far left) as each
    other's are in one row (column). The step between cells is the most usual
    distance from a tile to the nearest one in its row or column. On a board
@@ -23,7 +23,8 @@ show where the cells are.
    number of pitches.
 4. **Numbers:** a tile's number is printed in a darker shade of its colour.
    Its shades go to the shared glyph reader, unless they hold a sign: a mark
-   shorter than the digits, or an x. "×2" is a x2 tile, "×4" a x4 tile.
+   shorter than the digits, an x or a +. "×2" is a x2 tile, "×4" a x4 tile,
+   "+2" a +2 tile.
 5. **Refused:** a tile with any other sign, a mark the glyph reader finds
    like no digit, and a coloured shape on a cell that is no tile, raise
    ValueError. A tile not seen would be an empty cell.
@@ -36,7 +37,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..vision import GridGeometry, ImageSource, Lattice, Unreadable, load_rgb, read_number, split_glyphs
-from .model import FACTORS, Puzzle, Tile
+from .model import SPECIALS, Puzzle, Tile
 
 COLOURFUL = 40  # a pixel whose channels differ by more than this is part of a tile (tiles ~90-200, the card 5)
 MIN_SIDE = 12  # px; anything smaller can't hold a readable number
@@ -54,6 +55,7 @@ SIGN = 0.8  # of the tallest mark: a shorter one is a sign, not a digit (the x o
 STROKES = 0.8  # share of an x's two diagonals that are ink
 MATCH = 0.58  # a mark that matches its nearest digit less is no digit (digits >= 0.636, a + <= 0.545; see README)
 UNKNOWN_SIGN = "an unknown sign"
+KNOWN = "x2, x4 and +2"  # the special tiles, for messages
 
 
 @dataclass(frozen=True)
@@ -122,8 +124,8 @@ def scan(image: ImageSource) -> Scan:
         label = _label(rgb[tile.box], colourful[tile.box])
         if label is None or numbers[row][col] is not None:
             raise ValueError(f"no single number on the tile in row {row + 1}, column {col + 1}")
-        if isinstance(label, str) and label not in FACTORS:
-            raise ValueError(f"a tile showing {label} in row {row + 1}, column {col + 1}: only numbers, x2 and x4 are known")
+        if isinstance(label, str) and label not in SPECIALS:
+            raise ValueError(f"a tile showing {label} in row {row + 1}, column {col + 1}: only numbers, {KNOWN} are known")
         numbers[row][col] = label
     for blob, known in zip(blobs, is_tile):
         cell = _cell(blob.middle, grid)
@@ -131,7 +133,7 @@ def scan(image: ImageSource) -> Scan:
             continue
         if not any(blob.within(tile) for tile in tiles):  # not a bit of a number's ink
             row, col = cell
-            raise ValueError(f"a shape that is no tile in row {row + 1}, column {col + 1}: only squares, circles, x2 and x4 are known")
+            raise ValueError(f"a shape that is no tile in row {row + 1}, column {col + 1}: only squares, circles, {KNOWN} are known")
     return Scan(Puzzle(tuple(tuple(row) for row in numbers)), grid)
 
 
@@ -175,13 +177,13 @@ def _blobs(mask: np.ndarray) -> list[_Tile]:
 
 
 def _is_tile(blob: _Tile, rgb: np.ndarray, colourful: np.ndarray) -> bool:
-    """Is `blob` about as high as wide, and does it fill most of its box? A x2
-    or x4 tile may fill less, as a starburst does, and shows it by its "x2"
-    or "x4"."""
+    """Is `blob` about as high as wide, and does it fill most of its box? A
+    special tile may fill less, as a +2 tile's diamond (0.54) or a starburst
+    does, and shows it by its "x2", "x4" or "+2"."""
     if blob.side < MIN_SIDE or blob.side < ROUND * max(blob.height, blob.width):
         return False
     filled = colourful[blob.box].mean()
-    return filled >= FILLED or (filled >= SHAPED and _label(rgb[blob.box], colourful[blob.box]) in FACTORS)
+    return filled >= FILLED or (filled >= SHAPED and _label(rgb[blob.box], colourful[blob.box]) in SPECIALS)
 
 
 def _on_board(tiles: list[_Tile], tolerance: float) -> list[_Tile]:
@@ -257,8 +259,9 @@ def _cell(middle: tuple[float, float], grid: GridGeometry) -> tuple[int, int] | 
 
 def _label(box: np.ndarray, colourful: np.ndarray) -> Tile | None:
     """What a tile shows, from the pixels of its box: its number, DOUBLE for
-    "x2" and QUADRUPLE for "x4", what else it shows if it has a sign ("x",
-    "x16", "an unknown sign"), or None if it shows nothing.
+    "x2", QUADRUPLE for "x4" and PLUS_TWO for "+2", what else it shows if it
+    has a sign ("x", "x16", "+", "+6", "an unknown sign"), or None if it shows
+    nothing.
 
     The tile's own colour is the most common one in it. The ink is the pixels
     darker than halfway to its darkest: the paler edges of small, blurry
@@ -270,8 +273,9 @@ def _label(box: np.ndarray, colourful: np.ndarray) -> Tile | None:
     circle matched a 3 only 0.572, too little to be read.
 
     The digits of a number are all as tall. A shorter mark is a sign, and so
-    is an x of any height: the result screen's icon shows a tile with only an
-    x on it. An x before the digits stands for "times"; any other sign is not
+    is an x or a + of any height: the result screen's icon shows a tile with
+    only an x on it, and the + of "+2" is 0.86 as tall as its 2. An x before
+    the digits stands for "times", a + for "plus"; any other sign is not
     known, and neither is a mark as tall as the digits that the glyph reader
     finds like no digit. A speck is no mark."""
     brightness = box.mean(axis=2)
@@ -283,11 +287,11 @@ def _label(box: np.ndarray, colourful: np.ndarray) -> Tile | None:
     ink = shade > 0.5
     marks = split_glyphs(ink, speck=SPECK)
     tallest = max(mark.shape[0] for _, mark in marks)
-    signs = [i for i, (_, mark) in enumerate(marks) if mark.shape[0] < SIGN * tallest or _is_times(mark)]
-    if signs and (signs != [0] or not _is_times(marks[0][1])):
+    signs = [i for i, (_, mark) in enumerate(marks) if mark.shape[0] < SIGN * tallest or _operator(mark)]
+    if signs and (signs != [0] or not _operator(marks[0][1])):
         return UNKNOWN_SIGN
     digits = shade.copy()  # the reader cuts at 0.5 too, but compares shapes on the shades
-    if signs:  # an x: the digits after it are the factor
+    if signs:  # an x or a +: the digits after it are the factor or what is added
         left, sign = marks[0]
         digits[:, : left + sign.shape[1]] = 0
     try:
@@ -296,9 +300,26 @@ def _label(box: np.ndarray, colourful: np.ndarray) -> Tile | None:
         return UNKNOWN_SIGN
     if not signs:
         return number
-    if number is None:
-        return "x"
-    return next((tile for tile, times in FACTORS.items() if times == number), f"x{number}")
+    return _operator(marks[0][1]) + ("" if number is None else str(number))  # "x2" is DOUBLE, "+2" PLUS_TWO
+
+
+def _operator(mark: np.ndarray) -> str:
+    """ "x" if `mark` is an x, "+" if it is a +, else ""."""
+    return "x" if _is_times(mark) else "+" if _is_plus(mark) else ""
+
+
+def _is_plus(mark: np.ndarray) -> bool:
+    """Is `mark` a +: a stroke down the middle and one across it, and its
+    corners empty? The + of "+2" is as tall as 0.86 of its 2 (sumbreak11.png),
+    so it is told from the digits by its shape, not its height."""
+    height, width = mark.shape
+    if not ROUND <= width / height <= 1 / ROUND:
+        return False
+    down = mark[:, 2 * width // 5 : 3 * width // 5 + 1].any(axis=1).mean()
+    across = mark[2 * height // 5 : 3 * height // 5 + 1].any(axis=0).mean()
+    corners = [mark[rows, cols] for rows in (slice(None, height // 3), slice(-(height // 3), None))
+               for cols in (slice(None, width // 3), slice(-(width // 3), None))]  # fmt: skip
+    return down >= STROKES and across >= STROKES and not any(corner.any() for corner in corners)
 
 
 def _is_times(mark: np.ndarray) -> bool:
