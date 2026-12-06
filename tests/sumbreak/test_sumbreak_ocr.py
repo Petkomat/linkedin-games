@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from engines.sumbreak import DOUBLE, Puzzle
+from engines.sumbreak import DOUBLE, PLUS_TWO, QUADRUPLE, Puzzle
 from engines.sumbreak.ocr import read_puzzle, scan
 from tests.helpers import example
 
@@ -224,6 +224,19 @@ X4_BOARD = random_puzzle(6, 6, seed=1, spread=3, doubles=2, quadruples=2)
 @pytest.mark.parametrize("scale", [1, 2])
 def test_reads_x2_and_x4_tiles_on_a_large_board(puzzle, circles, star, scale):
     assert read_puzzle(drawn(puzzle, circles, scale, star=star)) == puzzle
+
+
+# With 3, 6 and 14, as sumbreak11 has 3 and 6. Seed 1 has a 63, whose 6 and
+# 3 Pillow's 12 px font draws touching, as LinkedIn's font doesn't.
+PLUS2_BOARD = random_puzzle(6, 6, seed=4, spread=3, doubles=1, quadruples=1, pluses=4)
+
+
+@pytest.mark.parametrize("circles", [False, True])
+@pytest.mark.parametrize("scale", [1, 2])
+def test_reads_plus2_tiles_on_a_large_board_with_numbers_that_are_no_power_of_2(circles, scale):
+    assert any(n not in (PLUS_TWO, DOUBLE, QUADRUPLE) and n & (n - 1) for row in PLUS2_BOARD.numbers for n in row)
+
+    assert read_puzzle(drawn(PLUS2_BOARD, circles, scale)) == PLUS2_BOARD
 
 
 @pytest.mark.parametrize("scale", [1, 2])
