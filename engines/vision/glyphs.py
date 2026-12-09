@@ -12,6 +12,12 @@ number of holes (8 and B have two; 0, 6, 9, A, D, O, P, Q, R and sometimes 4
 have one), which holds in any plain font. That alone separates most of the
 usual mix-ups (3/8, 9/8, 5/6, O/C).
 
+A glyph read as I or J is then told apart by its shape, not its HOG: a J's
+foot reaches left of its stem, an I is a straight bar. LinkedIn's J in Chrome
+on Linux is a stem that drops below the line and turns left in a short foot.
+Its HOG matched Pillow's I 0.94 and Pillow's J, which sits on the line and
+curls round, only 0.12.
+
 By default a glyph is read as its nearest digit, however poor the match. A
 caller may ask for a match of at least so much (the cosine of the two
 descriptors, 1 for the same shape): a glyph that matches even its nearest
@@ -41,6 +47,8 @@ HOLES = {
 }  # fmt: skip
 SIDE, ZONES, BINS = 32, 4, 8  # descriptor: SIDExSIDE glyph, ZONESxZONES zones, BINS directions
 STROKE_WEIGHTS = (0, 2, 4, 6)
+FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns left
+TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
 
 
 class Unreadable(ValueError):
@@ -92,7 +100,26 @@ def _classify(glyph: np.ndarray, alphabet: str, at_least: float = 0.0) -> str:
     )
     if match < at_least:
         raise Unreadable(best, match)
+    if best in ("I", "J") and "I" in allowed and "J" in allowed:
+        return "J" if _turns_left_at_its_foot(glyph) else "I"
     return best
+
+
+def _turns_left_at_its_foot(glyph: np.ndarray) -> bool:
+    """True if the glyph's foot reaches left of its stem, as a J's does, and
+    False for a straight bar, an I. The stem is where the top half's rows
+    start, and as wide as they are."""
+    solid = glyph > 0.5
+    height = solid.shape[0]
+    top = solid[: max(1, height // 2)]
+    top = top[top.any(axis=1)]
+    foot = solid[height - max(1, round(FOOT * height)) :]
+    foot = foot[foot.any(axis=1)]
+    if not top.size or not foot.size:
+        return False
+    stem_left = np.median(top.argmax(axis=1))
+    stem_width = np.median(top.sum(axis=1))
+    return stem_left - foot.argmax(axis=1).min() >= TURN * stem_width
 
 
 @cache
