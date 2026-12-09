@@ -13,7 +13,7 @@ uv run python -m engines.wend examples/wend/wend2.png -o solved.png
 
 [`enable1.txt`](enable1.txt) is the ENABLE word list (172,823 words, public
 domain), unchanged from github.com/dolph/dictionary. It includes rare words,
-but both examples still have exactly one answer with it.
+but every example still has exactly one answer with it.
 
 ## Solver: placements, then an exact cover
 
@@ -49,7 +49,8 @@ cell):
 3. **Letters:** the tile's dark pixels go to the shared HOG glyph reader
    (`engines/vision/glyphs.py`). It narrows the candidates by number of holes
    (A, D, O, P, Q, R have one; B has two), then compares them with letters
-   rendered from Pillow's bundled font.
+   rendered from Pillow's bundled font. An I or a J is then decided by its
+   shape: a J's foot reaches left of its stem, an I is a straight bar.
 4. **Word lengths:** below the board, each word is a row of light grey
    squares. The squares in each row are counted; the wide grey Undo button
    isn't square, so it doesn't count. wend1.png is cropped above them, so it
@@ -57,3 +58,23 @@ cell):
 
 A tile covered by the mouse pointer can't be read, so take screenshots with
 the pointer off the board.
+
+### Fonts: Windows and the daily check
+
+LinkedIn prints the letters in the browser's own font, so they look different
+on different machines. wend1.png and wend2.png come from Chrome on Windows.
+wend4.png is the board of 2026-12-10 as the daily guest check saw it, in
+Chrome on Linux, with bolder, wider letters. Its J is a stem that drops below
+the line and turns left in a short foot. Pillow's J sits on the line and
+curls round, so the J's HOG matched Pillow's I 0.94 and Pillow's J only 0.12.
+The J was read as an I, and the board had no answer. That is why the reader
+now tells I from J by shape. The grid, the grey cells and the word lengths
+(five rows of 4 squares, under a grey "Use a hint" bar that isn't square)
+read as before.
+
+wend4.png reads at its own size and enlarged 1.25, 1.75, 2, 2.5 and 3 times.
+Enlarged 1.5 times, its M reads as an N. Even at its own size that M
+matches Pillow's M only 0.71, because its V stops three quarters of the way
+down, where Pillow's reaches the line. The daily check takes its screenshots
+at device pixel ratio 1, and the Windows screenshots read at every size from
+0.75 to 3 times.
