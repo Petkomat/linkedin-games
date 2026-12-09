@@ -75,3 +75,14 @@ ZIP3 = Puzzle(
         frozenset({(5, 5), (6, 5)}),
     }),
 )  # fmt: skip
+
+# Typed in from examples/zip/zip4.png, the daily board of 2026-12-10 as the
+# guest check saw it: 6x6, no walls.
+ZIP4 = Puzzle(
+    rows=6,
+    cols=6,
+    numbers={
+        (0, 4): 1, (2, 1): 2, (3, 5): 3, (5, 2): 4,
+        (3, 4): 5, (5, 1): 6, (2, 0): 7, (0, 3): 8,
+    },
+)  # fmt: skip

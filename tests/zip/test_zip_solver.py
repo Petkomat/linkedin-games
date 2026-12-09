@@ -4,7 +4,7 @@ from engines.zip import Puzzle, solve
 from engines.zip.solver import walk
 from tests.helpers import solve_within
 
-from .boards import ZIP1, ZIP1_ANSWER, ZIP2, ZIP2_ANSWER
+from .boards import ZIP1, ZIP1_ANSWER, ZIP2, ZIP2_ANSWER, ZIP4
 from .rules import assert_is_solution
 
 
@@ -80,6 +80,13 @@ def test_solves_example_zip1():
 
 def test_solves_example_zip2_with_walls():
     assert solve(ZIP2) == ZIP2_ANSWER
+
+
+def test_solves_example_zip4_quickly():
+    # The daily board of 2026-12-10 (issue #59).
+    path = solve_within(solve, ZIP4, seconds=2.0)
+
+    assert_is_solution(ZIP4, path)
 
 
 def test_solves_a_sparse_8x8_quickly():
