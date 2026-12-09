@@ -88,3 +88,15 @@ SUMBREAK12 = board("""
      1 +2  6 +2
      . 50 +2 24
 """)
+
+# Typed in from examples/sumbreak/sumbreak13.png, the daily board of
+# 2026-12-10, which the daily guest check refused (issue #57). The board is
+# nothing new: circles, and a x2 tile drawn as a spiky starburst. Below it,
+# a note says that Sumbreak "is getting a glow up", with a small round 2 and
+# a small square 2 in its text, which were taken for tiles of the board. Its
+# numbers add up to 30; the x2 tile on a 2 adds 2, which makes 32.
+SUMBREAK13 = board("""
+     1  1  2
+     4 x2  2
+     8  8  4
+""")

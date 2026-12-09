@@ -8,7 +8,7 @@ from engines.sumbreak import DOUBLE, PLUS_TWO, QUADRUPLE, Puzzle
 from engines.sumbreak.ocr import read_puzzle, scan
 from tests.helpers import example
 
-from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, board
+from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, SUMBREAK13, board
 from .generator import random_puzzle
 from .pictures import MARGIN, drawn
 
@@ -89,6 +89,18 @@ def test_reads_a_plus2_tile_as_a_tile_that_adds_2(screenshot, puzzle, scale):
     page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
 
     assert read_puzzle(page) == puzzle
+
+
+@pytest.mark.parametrize("scale", [1, 1.5, 2])
+def test_small_tiles_in_a_note_below_the_board_are_not_part_of_it(scale):
+    # The daily check of 2026-12-10 took them for a fourth and fifth row
+    # (issue #57): a round 2 and a square 2, 20 px across, in a line of text
+    # 1.2 and 1.3 cells below the last row, the round one in line with the
+    # third column.
+    page = Image.open(example("sumbreak", "sumbreak13.png"))
+    page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
+
+    assert read_puzzle(page) == SUMBREAK13
 
 
 def sumbreak5_with_its_top_x2_showing(sign: str) -> Image.Image:
@@ -265,6 +277,27 @@ def test_coloured_things_above_the_board_are_not_part_of_it():
     draw.rounded_rectangle((20, 20, 70, 70), radius=6, fill=(10, 102, 194))
     draw.ellipse((x - 25, 20, x + 25, 70), fill=(233, 30, 99))
     draw.ellipse((x + 2 * 96 - 20, 25, x + 2 * 96 + 20, 65), fill=(204, 16, 34))  # above the fourth
+
+    assert read_puzzle(page) == puzzle
+
+
+@pytest.mark.parametrize("scale", [1, 2])
+def test_small_tiles_in_line_with_columns_just_below_a_4x4_board_are_not_part_of_it(scale):
+    # On sumbreak13.png the note's tiles are 20 px across, 0.15 of a 3x3
+    # board's cell and 87 px below its bottom edge. LinkedIn's 4x4 board is
+    # as tall, so there they would be 0.2 of a cell across, and 1.4 cells
+    # below the last row's middles: close enough to link, were they as big
+    # as tiles.
+    puzzle = random_puzzle(4, 4, seed=1, spread=3)
+    page = drawn(puzzle, circles=True, scale=scale)
+    draw = ImageDraw.Draw(page)
+    pitch, below = 96 * scale, (MARGIN + 4 * 96) * scale  # 4 columns of 96 px
+    fill, ink = (103, 195, 255), (0, 77, 127)  # a 2's colours
+    font = ImageFont.load_default(size=9 * scale)
+    for column, at, shape in ((2, 1.25, draw.ellipse), (0, 1.45, draw.rectangle)):
+        x, y = MARGIN * scale + (column + 0.5) * pitch, below + (at - 0.5) * pitch
+        shape((x - 10 * scale, y - 10 * scale, x + 10 * scale, y + 10 * scale), fill=fill)
+        draw.text((x, y), "2", fill=ink, font=font, anchor="mm")
 
     assert read_puzzle(page) == puzzle
 
