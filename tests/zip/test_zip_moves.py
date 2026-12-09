@@ -6,7 +6,7 @@ from engines.common.actions import Drag, Think
 from engines.zip.moves import moves
 from tests.helpers import solve_within
 
-from .boards import ZIP2, ZIP2_ANSWER
+from .boards import ZIP2, ZIP2_ANSWER, ZIP4
 from .generator import random_puzzle
 from .rules import assert_is_solution
 
@@ -39,6 +39,13 @@ def play(puzzle, actions) -> list[list[tuple[int, int]]]:
 
 def test_the_drag_draws_the_answer():
     assert play(ZIP2, moves(ZIP2))[-1] == ZIP2_ANSWER
+
+
+def test_the_drag_draws_example_zip4_quickly():
+    # The daily board of 2026-12-10 (issue #59), as the player would draw it.
+    history = play(ZIP4, solve_within(moves, ZIP4, seconds=1.0))
+
+    assert_is_solution(ZIP4, history[-1])
 
 
 def test_dead_ends_are_drawn_and_then_taken_back():
