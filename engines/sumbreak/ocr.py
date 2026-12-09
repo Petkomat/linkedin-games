@@ -17,7 +17,9 @@ show where the cells are.
    that can be solved, every tile has a neighbour one step away, so the
    board is the biggest group of tiles linked that way. Coloured things
    elsewhere on the page, such as a signed-in member's logo and photo in the
-   top bar, are not linked to it, even when they sit above a column.
+   top bar, are not linked to it, even when they sit above a column. Nor are
+   tiles less than 0.3 of a step across, such as those in a note's text
+   below the board.
 3. **Grid:** the board's rows and columns are evenly spaced, and a row or
    column may be empty: every step between two of them must be a whole
    number of pitches.
