@@ -188,7 +188,12 @@ def _is_tile(blob: _Tile, rgb: np.ndarray, colourful: np.ndarray) -> bool:
 
 def _on_board(tiles: list[_Tile], tolerance: float) -> list[_Tile]:
     """The biggest group of tiles linked by neighbours one step apart in a row
-    or a column, the step being the most usual distance between such tiles."""
+    or a column, the step being the most usual distance between such tiles.
+
+    A tile less than SHAPE of a step across is not on the board: the smallest,
+    a 1's circle, is 0.38 of a cell across. Since 2026-12-10 a note below the
+    board shows a round 2 and a square 2 in its text, 0.15 of a cell across,
+    in line with a column and 1.2 cells below the last row (sumbreak13.png)."""
 
     def apart(a: _Tile, b: _Tile) -> float | None:
         """How far apart in their row or column; None if in neither."""
@@ -204,8 +209,9 @@ def _on_board(tiles: list[_Tile], tolerance: float) -> list[_Tile]:
     steps = [d for d in nearest if d is not None]
     if not steps:
         return []
-    reach = LINKED * float(np.median(steps))
-    left = set(range(len(tiles)))
+    step = float(np.median(steps))
+    reach = LINKED * step
+    left = {i for i, tile in enumerate(tiles) if max(tile.height, tile.width) >= SHAPE * step}
     groups = []
     while left:
         group, todo = set(), [left.pop()]
@@ -216,7 +222,7 @@ def _on_board(tiles: list[_Tile], tolerance: float) -> list[_Tile]:
             left -= linked
             todo += linked
         groups.append(group)
-    return [tiles[i] for i in max(groups, key=len)]
+    return [tiles[i] for i in max(groups, key=len, default=())]
 
 
 def _lattice(middles: list[float], tolerance: float) -> Lattice:
