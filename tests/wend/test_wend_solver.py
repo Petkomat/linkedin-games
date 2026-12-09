@@ -4,7 +4,7 @@ from engines.wend import Puzzle, solve
 from engines.wend.dictionary import english_words
 from tests.helpers import solve_within
 
-from .boards import WEND1, WEND1_ANSWER, WEND2, WEND2_ANSWER
+from .boards import WEND1, WEND1_ANSWER, WEND2, WEND2_ANSWER, WEND4, WEND4_ANSWER
 from .generator import random_puzzle
 
 
@@ -32,6 +32,10 @@ def test_solves_the_wend1_example():
 
 def test_solves_the_wend2_example():
     assert set(solve(Puzzle(WEND2, lengths=(3, 4, 5, 6)))) == WEND2_ANSWER
+
+
+def test_solves_the_wend4_example():
+    assert set(solve(Puzzle(WEND4, lengths=(4, 4, 4, 4, 4)))) == WEND4_ANSWER
 
 
 @pytest.mark.parametrize("seed", range(10))

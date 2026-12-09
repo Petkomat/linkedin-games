@@ -63,3 +63,26 @@ WEND3_ANSWER = {
     Word("EAT", ((2, 3), (2, 2), (3, 2))),
     Word("SETS", ((4, 0), (3, 0), (3, 1), (4, 1))),
 }
+
+# Typed in from examples/wend/wend4.png (LinkedIn's Wend of 2026-12-10, as the
+# daily guest check saw it; wend3.png is skipped because WEND3 above already
+# has that number): five words of 4 letters. The grey cells are now one piece
+# with a thick outline, and the board has a J, which was read as an I.
+WEND4 = letters("""
+    O Z E N C
+    O # # I E
+    Z Z # Z Z
+    A S # # A
+    J I Z E M
+""")
+
+# Solved by hand. The C has only N and E next to it, so it ends ZINC; the S
+# has only I left, so SIZE; then JAZZ up the left edge, OOZE in the corner
+# and MAZE up the right edge.
+WEND4_ANSWER = {
+    Word("OOZE", ((1, 0), (0, 0), (0, 1), (0, 2))),
+    Word("ZINC", ((2, 3), (1, 3), (0, 3), (0, 4))),
+    Word("JAZZ", ((4, 0), (3, 0), (2, 0), (2, 1))),
+    Word("SIZE", ((3, 1), (4, 1), (4, 2), (4, 3))),
+    Word("MAZE", ((4, 4), (3, 4), (2, 4), (1, 4))),
+}

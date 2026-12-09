@@ -73,6 +73,34 @@ def test_reads_a_1_with_a_slab_foot():
     assert read_number(one, at_least=AT_LEAST) == 1
 
 
+def test_reads_a_j_that_drops_below_the_line():
+    # The ink of the J on wend4.png, from LinkedIn in Chrome on Linux: a stem
+    # that goes on below the line and turns left. Pillow's J sits on the line
+    # and curls round, so it matched only 0.12 and the J was read as an I.
+    j = np.array(
+        [
+            [ch == "#" for ch in row]
+            for row in 18 * ["...#####"]
+            + """
+            ...####.
+            #######.
+            ######..
+            ######..
+            ###.....
+            """.split()
+        ],
+        dtype=float,
+    )
+
+    assert read_letter(j) == "J"
+
+
+@pytest.mark.parametrize("size", [14, 20, 40])
+def test_still_reads_pillows_own_i_and_j(size):
+    assert read_letter(printed("I", size)) == "I"
+    assert read_letter(printed("J", size)) == "J"
+
+
 def test_a_refusal_is_a_value_error_the_games_already_treat_as_no_board():
     assert issubclass(Unreadable, ValueError)
 
