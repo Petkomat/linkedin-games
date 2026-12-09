@@ -3,7 +3,7 @@ import pytest
 from engines.sumbreak import DOUBLE, PLUS_TWO, QUADRUPLE, solve
 from tests.helpers import solve_within
 
-from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, board
+from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, SUMBREAK13, board
 from .generator import random_puzzle
 from .rules import assert_is_solution, tiles_after
 
@@ -51,6 +51,15 @@ def test_solves_the_sumbreak12_example_with_four_plus2_tiles_on_4x4():
     merges = solve(SUMBREAK12)
 
     assert list(tiles_after(SUMBREAK12, merges).values()) == [100]
+
+
+def test_solves_the_sumbreak13_example_whose_x2_tile_is_a_starburst():
+    # 1 1 2 / 4 x2 2 / 8 8 4: the numbers add up to 30, so the x2 tile must
+    # take a 2, which adds 2 and makes 32.
+    merges = solve(SUMBREAK13)
+
+    assert_is_solution(SUMBREAK13, merges)
+    assert list(tiles_after(SUMBREAK13, merges).values()) == [32]
 
 
 @pytest.mark.parametrize(
