@@ -16,6 +16,213 @@ def printed(text: str, size: int) -> np.ndarray:
     return np.asarray(canvas, dtype=float) / 255
 
 
+def drawn(text: str) -> np.ndarray:
+    """A glyph drawn in text, # for ink, as a 0..1 map of its ink."""
+    return np.array([[ch == "#" for ch in row] for row in text.split()], dtype=float)
+
+
+def with_stray_pixel(glyph: np.ndarray, side: str) -> np.ndarray:
+    """`glyph` with a pixel of ink one column outside its box, on its second
+    row: anti-aliasing that crossed the ink threshold."""
+    padded = np.pad(glyph, ((0, 0), (1, 0) if side == "left" else (0, 1)))
+    padded[1, 0 if side == "left" else -1] = 1.0
+    return padded
+
+
+# Letters as LinkedIn prints them. LINUX_ ones are from wend4.png, the Wend of
+# 2026-12-10 in Chrome on Linux as the daily guest check sees it, bolder and
+# wider than Pillow's; WINDOWS_ ones from wend1.png, in Chrome on Windows.
+# Each is changed as a different screen or font weight would draw it.
+LINUX_O_SMALL = drawn("""
+    ....#####....
+    ..#########..
+    .###########.
+    ####.....###.
+    ###......####
+    ###.......###
+    ###.......###
+    ###.......###
+    ###......####
+    ####.....####
+    .####...####.
+    .##########..
+    ...#######...
+""")  # shrunk to 3/4, as on a smaller screen
+LINUX_O_LIGHT = drawn("""
+    ....#######...
+    ...#########..
+    ..###########.
+    .####....#####
+    .####.....####
+    ####......####
+    ####......####
+    ####......####
+    .####.....####
+    .####.....####
+    .#####..#####.
+    ..###########.
+    ...########...
+    ......###.....
+""")  # shrunk to 3/4 and printed lighter
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+@pytest.mark.parametrize("o", [LINUX_O_SMALL, LINUX_O_LIGHT], ids=["small", "light"])
+def test_a_stray_pixel_beside_an_o_does_not_make_it_a_q(o, side):
+    # The pixel widens the glyph's box by a column, so the descriptor sees the
+    # O's outline on that side, and Pillow's Q matched that best. Nor may it
+    # move where the O's bottom is split into left and right.
+    assert read_letter(o) == "O"
+    assert read_letter(with_stray_pixel(o, side)) == "O"
+
+
+# wend1.png's N, from LinkedIn in Chrome on Windows, printed darker: its left
+# stem is a column thicker than its right.
+WINDOWS_N_DARK = drawn("""
+    ####........##
+    ####........##
+    #####.......##
+    ######......##
+    ###.##......##
+    ###.###.....##
+    ###..###....##
+    ###...##....##
+    ###...###...##
+    ###....###..##
+    ###.....##..##
+    ###.....###.##
+    ###......#####
+    ###......#####
+    ###.......####
+    ###........###
+    ###.........##
+""")
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_a_stray_pixel_beside_an_n_does_not_make_it_an_m(side):
+    # The pixel moves the middle of the glyph's box by half a pixel. Measured
+    # from there, this lopsided N's ink lay as an M's does.
+    assert read_letter(WINDOWS_N_DARK) == "N"
+    assert read_letter(with_stray_pixel(WINDOWS_N_DARK, side)) == "N"
+
+
+LINUX_N_BLACK = drawn("""
+    .######.....#####.
+    ########...#######
+    ########...#######
+    #########..#######
+    #########..#######
+    ##########.#######
+    ##########.#######
+    ##################
+    ##################
+    ##################
+    ##################
+    ##################
+    ##################
+    #######.##########
+    #######.##########
+    #######..#########
+    #######..#########
+    #######...########
+    #######...########
+    .#####.....######.
+""")  # wend4.png's N printed lighter, then a pixel bolder all round, as in a black weight
+
+
+def test_a_black_n_is_not_an_m():
+    # Its middle is nearly solid ink. The diagonal shows only in the slits
+    # beside it, which leave each column's ink a little lower than the last.
+    assert read_letter(LINUX_N_BLACK) == "N"
+
+
+# DejaVu Sans Bold at 16 px: an M 12 px high, 2/3 of the daily check's.
+LINUX_M_SMALL = drawn("""
+    ####.....####
+    #####....####
+    #####....####
+    ######..#####
+    ######..#####
+    ###.######.##
+    ###..####..##
+    ###..####..##
+    ###..####..##
+    ###...##...##
+    ###........##
+    ###........##
+""")
+
+
+def test_a_small_m_is_not_an_n():
+    # Its middle third is three columns, so its V looks lopsided there and its
+    # ink seems to sink. The shape can't tell; its HOG, M 0.71 against N 0.43,
+    # can.
+    assert read_letter(LINUX_M_SMALL) == "M"
+
+
+LINUX_C_THIN = drawn("""
+    ....#########
+    ...##########
+    ..####.......
+    .####........
+    .###.........
+    ####.........
+    ###..........
+    ###..........
+    ###..........
+    ###..........
+    ####.........
+    .###.........
+    .####........
+    ..####.......
+    ...##########
+    .....########
+""")  # wend4.png's C printed lighter and a pixel thinner, as in a lighter weight
+
+
+def test_a_thin_c_is_not_a_g():
+    # Its HOG matched Pillow's G and C both 0.723, the G a thousandth better.
+    # A G's bar puts ink at the bottom right, where a C has only its lower end.
+    assert read_letter(LINUX_C_THIN) == "C"
+
+
+# DejaVu Sans Bold, the font Chrome on Linux prints Wend in, at 22 px: a G
+# 16 px high, smaller than the daily check's (18 px).
+LINUX_G_SMALL = drawn("""
+    ......#######..
+    ...############
+    ..#####.....###
+    .#####........#
+    .####..........
+    #####..........
+    ####...........
+    ####.....######
+    ####.....######
+    ####........###
+    #####.......###
+    .####.......###
+    .#####......###
+    ..#####....####
+    ...############
+    .....########..
+""")
+
+
+def test_a_g_whose_bar_is_at_its_middle_is_not_a_c():
+    # The bar lies on the line between the top and bottom halves, so whether
+    # it counts as bottom ink is a matter of a fraction of a pixel.
+    assert read_letter(LINUX_G_SMALL) == "G"
+
+
+@pytest.mark.parametrize("size", [20, 40, 64])
+@pytest.mark.parametrize("letter", "MNCGOQ")
+def test_still_reads_pillows_own_letters_that_look_alike(letter, size):
+    # Smaller, Pillow's Q is 10 px high and its tail one pixel: it read as an O
+    # before the shape tests too.
+    assert read_letter(printed(letter, size)) == letter
+
+
 @pytest.mark.parametrize("size", [14, 20, 40])
 def test_reads_numbers_and_letters(size):
     assert read_number(printed("1024", size), at_least=AT_LEAST) == 1024
@@ -47,28 +254,22 @@ def test_without_a_match_asked_for_every_glyph_is_read_as_its_nearest_digit():
 def test_reads_a_1_with_a_slab_foot():
     # The ink of a 1 on sumbreak2.png, where LinkedIn draws tiles as circles:
     # small, and with a foot that Pillow's 1 hasn't got.
-    one = np.array(
-        [
-            [ch == "#" for ch in row]
-            for row in """
-            .####....
-            #####....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            .#######.
-            #########
-            """.split()
-        ],
-        dtype=float,
-    )
+    one = drawn("""
+        .####....
+        #####....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        .#######.
+        #########
+    """)
 
     assert read_number(one, at_least=AT_LEAST) == 1
 
@@ -77,19 +278,15 @@ def test_reads_a_j_that_drops_below_the_line():
     # The ink of the J on wend4.png, from LinkedIn in Chrome on Linux: a stem
     # that goes on below the line and turns left. Pillow's J sits on the line
     # and curls round, so it matched only 0.12 and the J was read as an I.
-    j = np.array(
-        [
-            [ch == "#" for ch in row]
-            for row in 18 * ["...#####"]
-            + """
-            ...####.
-            #######.
-            ######..
-            ######..
-            ###.....
-            """.split()
-        ],
-        dtype=float,
+    j = drawn(
+        18 * "...##### "
+        + """
+        ...####.
+        #######.
+        ######..
+        ######..
+        ###.....
+    """
     )
 
     assert read_letter(j) == "J"
