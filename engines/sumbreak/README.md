@@ -109,8 +109,13 @@ small tiles, 20 px across (0.15 of a cell), were taken for tiles of the
 board: both are in line with a column, 1.2 and 1.3 cells below the last row,
 close enough to be linked to it (see [OCR](#ocr), step 2). The board a guest
 got on 2026-12-10 (Sumbreak #22: 1 2 1 / 1 2 1 / 2 2 4, circles) showed no
-note, and the guest player won it in 0:23. Whether the note comes back, or
-squares go for good, is not known.
+note, and the guest player won it in 0:23. The daily guest check got the
+same board that day with the note (sumbreak14.png) and refused it the same
+way (issue #68), but it ran at 00:14 UTC on the code from before that fix,
+which was merged 23 minutes after the run started. With the fix it reads, at
+1, 1.5 and 2; there the note's square 2 is in line with the first column,
+whose last tile is a 2 too. Whether the note keeps coming back, or squares
+go for good, is not known.
 
 ## Solver
 
@@ -209,7 +214,8 @@ Without the last check, which needs powers of 2, these are no slower than
 boards with as many factor tiles. sumbreak11 takes 0.5 ms and no wrong
 guess, sumbreak12 0.6 ms with a wrong guess, which the player shows.
 sumbreak13, a 3x3 board with a x2 tile (2026-12-08), takes 0.6 ms and no
-wrong guess.
+wrong guess; sumbreak14, a 3x3 board of numbers (2026-12-10), 0.4 ms and no
+wrong guess, and sumbreak13 0.5 ms on the same machine that day.
 
 These boards are crowded with small numbers, which pair up in the most ways.
 A factor tile goes with any number, so it adds ways too: with a quarter of
@@ -318,6 +324,7 @@ boards seen by a guest.
 | sumbreak11, 3x3 with +2 tiles (2026-12-06, shades only; 0.746 at 1.5) | 0.783 | 0.694 |
 | sumbreak12, 4x4 with +2 tiles (2026-12-06, shades only; 0.698 at 1.5) | 0.713 | 0.702 |
 | sumbreak13, 3x3 with a starburst x2 tile (2026-12-08, shades only; 0.827 at 1.25, 0.903 at 1.5) | 0.893 | 0.894 |
+| sumbreak14, 3x3 with circles and the note (2026-12-10, shades only; 0.827 at 1.25, 0.872 at 1.5) | 0.893 | 0.894 |
 | sudoku1, patches1, zip1, zip2 | 0.649 (sudoku1's 3) | 0.727 |
 | Zip of 2026-11-20 (zip3.png) | 0.572 (a thin 3) | |
 | Patches of 2026-11-20 | 0.662 (a 3) | |
@@ -369,7 +376,8 @@ looks at both scales, on the 4x4 board with numbers up to 512 in both looks
 at 1, 1.5 and 2, on the board with a x4 tile (circles) at 1, 1.5 and 2, on
 both boards with +2 tiles (circles) at 1, 1.5 and 2, on the board with a
 starburst x2 tile and a note with two small tiles below it (circles) at 1,
-1.5 and 2, and on the result screen (no board). sumbreak5.png is also edited to show an x alone and a
+1.5 and 2, on the board of 2026-12-10 under the same note at 1, 1.5 and 2,
+and on the result screen (no board). sumbreak5.png is also edited to show an x alone and a
 ×16, which are refused, and a + or a star instead of its 16, which are
 refused at both scales; sumbreak11.png is edited to show a + alone and a +6
 on a diamond, which are refused. 6x6 boards with empty cells are
@@ -383,7 +391,8 @@ and 14 is drawn in both looks at both scales, and read. So is a 4x4 board
 of circles with a round and a square 2, 0.2 of a cell across, in line with
 two of its columns 1.25 and 1.45 cells below the last row. sumbreak13 reads
 in 0.05 s, and at twice its size in 0.16 s, as fast as sumbreak12 (0.15 s);
-sumbreak11 takes 0.21 s at twice its size (measured 2026-12-10).
+sumbreak11 takes 0.21 s at twice its size (measured 2026-12-10). sumbreak14
+reads in 0.05 s, and at twice its size in 0.15 s (measured 2026-12-10).
 
 ## Moves
 

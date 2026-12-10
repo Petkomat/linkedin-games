@@ -193,9 +193,10 @@ def _on_board(tiles: list[_Tile], tolerance: float) -> list[_Tile]:
     or a column, the step being the most usual distance between such tiles.
 
     A tile less than SHAPE of a step across is not on the board: the smallest,
-    a 1's circle, is 0.38 of a cell across. Since 2026-12-10 a note below the
+    a 1's circle, is 0.38 of a cell across. Since 2026-12-08 a note below the
     board shows a round 2 and a square 2 in its text, 0.15 of a cell across,
-    in line with a column and 1.2 cells below the last row (sumbreak13.png)."""
+    in line with a column and 1.2 cells below the last row (sumbreak13.png
+    and sumbreak14.png)."""
 
     def apart(a: _Tile, b: _Tile) -> float | None:
         """How far apart in their row or column; None if in neither."""
