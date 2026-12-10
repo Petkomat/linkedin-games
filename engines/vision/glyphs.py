@@ -35,7 +35,7 @@ from functools import cache
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from .morphology import bbox, count_holes
+from .morphology import bbox, count_holes, fill_holes
 
 DIGITS = "0123456789"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -51,7 +51,7 @@ FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns lef
 TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
 SPREAD = 5  # percent of a glyph's ink at each end of an axis left out of where it starts and ends
 FALL = 0.2  # of the height, across the middle third: an N's ink sinks 0.24 and more, an M's 0.13 at most
-TAIL = 1.16  # bottom right over bottom left: Pillow's Q 1.21 and more, an O 1.11 at most
+TAIL = 1.16  # bottom right over bottom left, about the hole: Pillow's Q 1.20 and more, an O 1.10 at most
 
 
 class Unreadable(ValueError):
@@ -141,24 +141,37 @@ def _has_a_diagonal(glyph: np.ndarray) -> bool:
 
 def _has_a_bar(glyph: np.ndarray) -> bool:
     """True if the glyph's bottom right holds more ink than its bottom left,
-    as a G's bar makes it. A C has only its lower end there."""
-    return _bottom_right_over_left(glyph) > 1
+    as a G's bar makes it. A C has only its lower end there. The quarters
+    meet in the middle of the ink's spread, not of its box, so a stray pixel
+    beside the box doesn't move them."""
+    down, right = np.nonzero(glyph > 0.5)
+    middle = float(np.mean(_spread(down))), float(np.mean(_spread(right)))
+    return _bottom_right_over_left(glyph, middle) > 1
 
 
 def _has_a_tail(glyph: np.ndarray) -> bool:
     """True if the glyph's bottom right holds TAIL times the ink of its bottom
-    left, as a Q's tail makes it. An O's bottom is as heavy on both sides."""
-    return _bottom_right_over_left(glyph) > TAIL
+    left, as a Q's tail makes it. An O's bottom is as heavy on both sides.
+    The quarters meet in the middle of the hole: a tail doesn't move it, nor
+    does a stray pixel beside the box, nor a round side whose outermost
+    column is a few pixels of arc."""
+    solid = glyph > 0.5
+    down, right = np.nonzero(fill_holes(solid) & ~solid)
+    if down.size == 0:
+        return False
+    return _bottom_right_over_left(glyph, (float(down.mean()), float(right.mean()))) > TAIL
 
 
-def _bottom_right_over_left(glyph: np.ndarray) -> float:
-    """Ink in the glyph's bottom-right quarter over its bottom-left one. The
-    quarters meet in the middle of the ink's spread, not of its box, so a
-    stray pixel beside the box doesn't move them."""
+def _bottom_right_over_left(glyph: np.ndarray, middle: tuple[float, float]) -> float:
+    """Ink in the glyph's bottom-right quarter over its bottom-left one, the
+    quarters meeting at `middle` (row, column). Each pixel is a square, its
+    area shared between the quarters where the lines through `middle` cut it,
+    so a middle moved by a fraction of a pixel moves the ratio as little."""
     down, right = np.nonzero(glyph > 0.5)
-    below = down > np.mean(_spread(down))
-    middle = np.mean(_spread(right))
-    return float(((right > middle) & below).sum() / max(1, ((right < middle) & below).sum()))
+    row, column = middle
+    below = np.clip(down + 0.5 - row, 0, 1)
+    rightward = np.clip(right + 0.5 - column, 0, 1)
+    return float((below * rightward).sum() / max(1e-9, (below * (1 - rightward)).sum()))
 
 
 def _spread(coordinates: np.ndarray) -> tuple[float, float]:
