@@ -49,7 +49,9 @@ SIDE, ZONES, BINS = 32, 4, 8  # descriptor: SIDExSIDE glyph, ZONESxZONES zones, 
 STROKE_WEIGHTS = (0, 2, 4, 6)
 FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns left
 TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
-HEAVIER = 1.125  # bottom right over bottom left: G 1.27+, Q 1.21+; C 0.95 at most, O 1.05
+SPREAD = 5  # percent of a glyph's ink at each end of an axis left out of where it starts and ends
+SLOPE = 0.4  # down against right in the middle third: an N's diagonal 0.52 and more, an M's V 0.22 at most
+TAIL = 1.16  # bottom right over bottom left: Pillow's Q 1.21 and more, an O 1.11 at most
 
 
 class Unreadable(ValueError):
@@ -106,42 +108,61 @@ def _classify(glyph: np.ndarray, alphabet: str, at_least: float = 0.0) -> str:
 
 def _told_apart(best: str, glyph: np.ndarray, allowed: list[str]) -> str:
     """Letters the HOG mixes up, decided by shape instead: if the nearest is
-    one of a pair, the pair's test picks, True for the first letter."""
-    for first, second, is_first in (
+    one of a pair, the pair's test picks. It looks for the part the first
+    letter has and the second hasn't."""
+    for first, second, has_the_part in (
         ("J", "I", _turns_left_at_its_foot),
-        ("M", "N", _mirrors_itself),
-        ("G", "C", _heavy_at_the_bottom_right),
-        ("Q", "O", _heavy_at_the_bottom_right),
+        ("N", "M", _has_a_diagonal),
+        ("G", "C", _has_a_bar),
+        ("Q", "O", _has_a_tail),
     ):
         if best in (first, second) and first in allowed and second in allowed:
-            return first if is_first(glyph) else second
+            return first if has_the_part(glyph) else second
     return best
 
 
-def _mirrors_itself(glyph: np.ndarray) -> bool:
-    """True if the glyph overlaps its mirror image more than itself turned
-    upside down, as an M does: in the mirror its V is still a V. An N turned
-    upside down is an N again, and in the mirror its diagonal leans the other
-    way."""
-    solid = glyph > 0.5
-    return _overlap(solid, solid[:, ::-1]) > _overlap(solid, solid[::-1, ::-1])
+def _has_a_diagonal(glyph: np.ndarray) -> bool:
+    """True if the ink in the middle third of the glyph's width runs downhill
+    from left to right, as an N's diagonal does: how far right and how far
+    down its pixels are correlate more than SLOPE. An M's V goes down and up
+    again there, which correlates about 0."""
+    down, right = np.nonzero(glyph > 0.5)
+    left_end, right_end = _spread(right)
+    third = (right_end - left_end) / 3
+    middle = (right > left_end + third) & (right < right_end - third)
+    down, right = down[middle], right[middle]
+    if np.unique(down).size < 2 or np.unique(right).size < 2:
+        return False  # nothing in the middle, or a straight line: no diagonal
+    return float(np.corrcoef(right, down)[0, 1]) > SLOPE
 
 
-def _heavy_at_the_bottom_right(glyph: np.ndarray) -> bool:
-    """True if the glyph's bottom-right quarter holds HEAVIER times the ink
-    of its bottom-left quarter or more, as a G's bar and a Q's tail make it.
-    A C has only its lower end there, and an O's bottom is as heavy on both
-    sides."""
-    solid = glyph > 0.5
-    height, width = solid.shape
-    bottom = solid[(height + 1) // 2 :]  # the rows below the middle one
-    left, right = bottom[:, : width // 2].sum(), bottom[:, (width + 1) // 2 :].sum()
-    return right >= HEAVIER * left
+def _has_a_bar(glyph: np.ndarray) -> bool:
+    """True if the glyph's bottom right holds more ink than its bottom left,
+    as a G's bar makes it. A C has only its lower end there."""
+    return _bottom_right_over_left(glyph) > 1
 
 
-def _overlap(a: np.ndarray, b: np.ndarray) -> float:
-    """Pixels inked in both over pixels inked in either."""
-    return float((a & b).sum() / max(1, (a | b).sum()))
+def _has_a_tail(glyph: np.ndarray) -> bool:
+    """True if the glyph's bottom right holds TAIL times the ink of its bottom
+    left, as a Q's tail makes it. An O's bottom is as heavy on both sides."""
+    return _bottom_right_over_left(glyph) > TAIL
+
+
+def _bottom_right_over_left(glyph: np.ndarray) -> float:
+    """Ink in the glyph's bottom-right quarter over its bottom-left one. The
+    quarters meet in the middle of the ink's spread, not of its box, so a
+    stray pixel beside the box doesn't move them."""
+    down, right = np.nonzero(glyph > 0.5)
+    below = down > np.mean(_spread(down))
+    middle = np.mean(_spread(right))
+    return float(((right > middle) & below).sum() / max(1, ((right < middle) & below).sum()))
+
+
+def _spread(coordinates: np.ndarray) -> tuple[float, float]:
+    """Where the ink starts and ends along one axis, leaving out the SPREAD
+    percent at each end: a pixel or two of anti-aliasing beside the box."""
+    low, high = np.percentile(coordinates, (SPREAD, 100 - SPREAD))
+    return float(low), float(high)
 
 
 def _turns_left_at_its_foot(glyph: np.ndarray) -> bool:

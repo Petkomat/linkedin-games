@@ -46,14 +46,62 @@ LINUX_O_SMALL = drawn("""
     .##########..
     ...#######...
 """)  # shrunk to 3/4, as on a smaller screen
+LINUX_O_LIGHT = drawn("""
+    ....#######...
+    ...#########..
+    ..###########.
+    .####....#####
+    .####.....####
+    ####......####
+    ####......####
+    ####......####
+    .####.....####
+    .####.....####
+    .#####..#####.
+    ..###########.
+    ...########...
+    ......###.....
+""")  # shrunk to 3/4 and printed lighter
+
+# wend1.png's N, from LinkedIn in Chrome on Windows, printed darker: its left
+# stem is a column thicker than its right.
+WINDOWS_N_DARK = drawn("""
+    ####........##
+    ####........##
+    #####.......##
+    ######......##
+    ###.##......##
+    ###.###.....##
+    ###..###....##
+    ###...##....##
+    ###...###...##
+    ###....###..##
+    ###.....##..##
+    ###.....###.##
+    ###......#####
+    ###......#####
+    ###.......####
+    ###........###
+    ###.........##
+""")
 
 
 @pytest.mark.parametrize("side", ["left", "right"])
-def test_a_stray_pixel_beside_an_o_does_not_make_it_a_q(side):
+@pytest.mark.parametrize("o", [LINUX_O_SMALL, LINUX_O_LIGHT], ids=["small", "light"])
+def test_a_stray_pixel_beside_an_o_does_not_make_it_a_q(o, side):
     # The pixel widens the glyph's box by a column, so the descriptor sees the
-    # O's outline on that side, and Pillow's Q matched that best.
-    assert read_letter(LINUX_O_SMALL) == "O"
-    assert read_letter(with_stray_pixel(LINUX_O_SMALL, side)) == "O"
+    # O's outline on that side, and Pillow's Q matched that best. Nor may it
+    # move where the O's bottom is split into left and right.
+    assert read_letter(o) == "O"
+    assert read_letter(with_stray_pixel(o, side)) == "O"
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_a_stray_pixel_beside_an_n_does_not_make_it_an_m(side):
+    # Mirrored about the middle of its box, widened by the pixel, this N
+    # overlapped itself more than turned upside down, as an M does.
+    assert read_letter(WINDOWS_N_DARK) == "N"
+    assert read_letter(with_stray_pixel(WINDOWS_N_DARK, side)) == "N"
 
 
 LINUX_C_THIN = drawn("""
