@@ -137,6 +137,30 @@ def test_a_black_n_is_not_an_m():
     assert read_letter(LINUX_N_BLACK) == "N"
 
 
+# DejaVu Sans Bold at 16 px: an M 12 px high, 2/3 of the daily check's.
+LINUX_M_SMALL = drawn("""
+    ####.....####
+    #####....####
+    #####....####
+    ######..#####
+    ######..#####
+    ###.######.##
+    ###..####..##
+    ###..####..##
+    ###..####..##
+    ###...##...##
+    ###........##
+    ###........##
+""")
+
+
+def test_a_small_m_is_not_an_n():
+    # Its middle third is three columns, so its V looks lopsided there and its
+    # ink seems to sink. The shape can't tell; its HOG, M 0.71 against N 0.43,
+    # can.
+    assert read_letter(LINUX_M_SMALL) == "M"
+
+
 LINUX_C_THIN = drawn("""
     ....#########
     ...##########
@@ -161,6 +185,34 @@ def test_a_thin_c_is_not_a_g():
     # Its HOG matched Pillow's G and C both 0.723, the G a thousandth better.
     # A G's bar puts ink at the bottom right, where a C has only its lower end.
     assert read_letter(LINUX_C_THIN) == "C"
+
+
+# DejaVu Sans Bold, the font Chrome on Linux prints Wend in, at 22 px: a G
+# 16 px high, smaller than the daily check's (18 px).
+LINUX_G_SMALL = drawn("""
+    ......#######..
+    ...############
+    ..#####.....###
+    .#####........#
+    .####..........
+    #####..........
+    ####...........
+    ####.....######
+    ####.....######
+    ####........###
+    #####.......###
+    .####.......###
+    .#####......###
+    ..#####....####
+    ...############
+    .....########..
+""")
+
+
+def test_a_g_whose_bar_is_at_its_middle_is_not_a_c():
+    # The bar lies on the line between the top and bottom halves, so whether
+    # it counts as bottom ink is a matter of a fraction of a pixel.
+    assert read_letter(LINUX_G_SMALL) == "G"
 
 
 @pytest.mark.parametrize("size", [20, 40, 64])
@@ -202,28 +254,22 @@ def test_without_a_match_asked_for_every_glyph_is_read_as_its_nearest_digit():
 def test_reads_a_1_with_a_slab_foot():
     # The ink of a 1 on sumbreak2.png, where LinkedIn draws tiles as circles:
     # small, and with a foot that Pillow's 1 hasn't got.
-    one = np.array(
-        [
-            [ch == "#" for ch in row]
-            for row in """
-            .####....
-            #####....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            ...##....
-            .#######.
-            #########
-            """.split()
-        ],
-        dtype=float,
-    )
+    one = drawn("""
+        .####....
+        #####....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        ...##....
+        .#######.
+        #########
+    """)
 
     assert read_number(one, at_least=AT_LEAST) == 1
 
@@ -232,19 +278,15 @@ def test_reads_a_j_that_drops_below_the_line():
     # The ink of the J on wend4.png, from LinkedIn in Chrome on Linux: a stem
     # that goes on below the line and turns left. Pillow's J sits on the line
     # and curls round, so it matched only 0.12 and the J was read as an I.
-    j = np.array(
-        [
-            [ch == "#" for ch in row]
-            for row in 18 * ["...#####"]
-            + """
-            ...####.
-            #######.
-            ######..
-            ######..
-            ###.....
-            """.split()
-        ],
-        dtype=float,
+    j = drawn(
+        18 * "...##### "
+        + """
+        ...####.
+        #######.
+        ######..
+        ######..
+        ###.....
+    """
     )
 
     assert read_letter(j) == "J"

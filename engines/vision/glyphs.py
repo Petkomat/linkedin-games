@@ -64,8 +64,12 @@ STROKE_WEIGHTS = (0, 2, 4, 6)
 FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns left
 TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
 SPREAD = 5  # percent of the ink at each end of an axis: beyond where a glyph starts and ends
-FALL = 0.2  # of the height, across the middle third: an N's ink sinks 0.24+, an M's 0.13 at most
-TAIL = 1.16  # bottom right over bottom left, about the hole: Pillow's Q 1.20+, an O 1.10 at most
+# Where the look-alike pairs' shape measures are clear: at or below the first
+# number the plain letter, at or above the second the one with the part. In
+# between, the HOG's choice stands. The ranges are of real fonts' letters.
+SINKS = (0.2, 0.4)  # of the height, across the middle third: M 0.34 at most, N 0.24 and more
+BAR = (0.85, 1.15)  # bottom right over bottom left: C 1.00 at most, G 0.97 and more
+TAIL = (1.1, 1.2)  # the same about the hole's middle: O 1.10 at most, Q 1.20 and more
 
 
 class Unreadable(ValueError):
@@ -122,8 +126,8 @@ def _classify(glyph: np.ndarray, alphabet: str, at_least: float = 0.0) -> str:
 
 def _told_apart(best: str, glyph: np.ndarray, allowed: list[str]) -> str:
     """Letters the HOG mixes up, decided by shape instead: if the nearest is
-    one of a pair, the pair's test picks. It looks for the part the first
-    letter has and the second hasn't."""
+    one of a pair, the pair's test looks for the part the first letter has
+    and the second hasn't. If the shape can't tell, the HOG's choice stands."""
     for first, second, has_the_part in (
         ("J", "I", _turns_left_at_its_foot),
         ("N", "M", _has_a_diagonal),
@@ -131,49 +135,59 @@ def _told_apart(best: str, glyph: np.ndarray, allowed: list[str]) -> str:
         ("Q", "O", _has_a_tail),
     ):
         if best in (first, second) and first in allowed and second in allowed:
-            return first if has_the_part(glyph) else second
+            found = has_the_part(glyph)
+            return best if found is None else first if found else second
     return best
 
 
-def _has_a_diagonal(glyph: np.ndarray) -> bool:
-    """True if, across the middle third of the glyph's width, its ink sinks
-    by more than FALL of its height, as along an N's diagonal. An M's V goes
-    down and up again there. Each column counts by how deep its ink lies on
-    average, not by how much ink it has, so a black N sinks as far as a thin
-    one: its diagonal shows in the slits beside it."""
+def _has_a_diagonal(glyph: np.ndarray) -> bool | None:
+    """Whether, across the middle third of the glyph's width, its ink sinks
+    as along an N's diagonal (by SINKS of its height); an M's V goes down and
+    up again there. Each column counts by how deep its ink lies on average,
+    not by how much ink it has, so a black N sinks as far as a thin one: its
+    diagonal shows in the slits beside it. In a small M the middle third is
+    a few columns, its V looks lopsided there, and the shape can't tell."""
     down, right = np.nonzero(glyph > 0.5)
     left_end, right_end = _spread(right)
     top, bottom = _spread(down)
     third = (right_end - left_end) / 3
     columns = [x for x in np.unique(right) if left_end + third < x < right_end - third]
-    if len(columns) < 2:
-        return False
+    if len(columns) < 2 or bottom == top:
+        return None
     depths = [down[right == x].mean() for x in columns]
     sinks = np.polyfit(columns, depths, 1)[0] * third
-    return bool(sinks > FALL * (bottom - top))
+    return _clear(float(sinks / (bottom - top)), SINKS)
 
 
-def _has_a_bar(glyph: np.ndarray) -> bool:
-    """True if the glyph's bottom right holds more ink than its bottom left,
-    as a G's bar makes it. A C has only its lower end there. The quarters
-    meet in the middle of the ink's spread, not of its box, so a stray pixel
-    beside the box doesn't move them."""
+def _has_a_bar(glyph: np.ndarray) -> bool | None:
+    """Whether the glyph's bottom right holds more ink than its bottom left
+    (by BAR), as a G's bar makes it; a C has only its lower end there. The
+    quarters meet in the middle of the ink's spread, not of its box, so a
+    stray pixel beside the box doesn't move them. A G's bar lies about on
+    that middle, so in some fonts and sizes it barely counts as bottom ink,
+    and the shape can't tell."""
     down, right = np.nonzero(glyph > 0.5)
     middle = float(np.mean(_spread(down))), float(np.mean(_spread(right)))
-    return _bottom_right_over_left(glyph, middle) > 1
+    return _clear(_bottom_right_over_left(glyph, middle), BAR)
 
 
-def _has_a_tail(glyph: np.ndarray) -> bool:
-    """True if the glyph's bottom right holds TAIL times the ink of its bottom
-    left, as a Q's tail makes it. An O's bottom is as heavy on both sides.
-    The quarters meet in the middle of the hole: a tail doesn't move it, nor
-    does a stray pixel beside the box, nor a round side whose outermost
-    column is a few pixels of arc."""
+def _has_a_tail(glyph: np.ndarray) -> bool | None:
+    """Whether the glyph's bottom right holds more ink than its bottom left
+    (by TAIL), as a Q's tail makes it; an O's bottom is as heavy on both
+    sides. The quarters meet in the middle of the hole: a tail doesn't move
+    it, nor does a stray pixel beside the box, nor a round side whose
+    outermost column is a few pixels of arc."""
     solid = glyph > 0.5
     down, right = np.nonzero(fill_holes(solid) & ~solid)
     if down.size == 0:
-        return False
-    return _bottom_right_over_left(glyph, (float(down.mean()), float(right.mean()))) > TAIL
+        return None
+    return _clear(_bottom_right_over_left(glyph, (float(down.mean()), float(right.mean()))), TAIL)
+
+
+def _clear(measure: float, bounds: tuple[float, float]) -> bool | None:
+    """True at or above the bounds, False at or below them, None between."""
+    low, high = bounds
+    return True if measure >= high else False if measure <= low else None
 
 
 def _bottom_right_over_left(glyph: np.ndarray, middle: tuple[float, float]) -> float:
