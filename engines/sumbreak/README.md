@@ -97,6 +97,21 @@ circles; how a +2 tile looks among squares is not known.
 - **Not known:** what a +2 tile does with another special tile; the solver
   never merges them.
 
+On 2026-12-08 the daily guest check got a 3x3 board with circles
+(sumbreak13.png: 1 1 2 / 4 x2 2 / 8 8 4) and refused it, as its tiles were
+not evenly spaced (issue #57). The board itself has nothing new for the
+rules. Its x2 tile is a 12-pointed starburst rather than a scalloped circle,
+and was already read as a x2 tile by its "×2". Its numbers add up to 30, and
+the x2 tile on a 2 makes it 32. What was new is a note under the Undo and
+Hint buttons: "Sumbreak is getting a glow up! You may notice [a round 2]
+instead of [a square 2], but the rules and gameplay stay the same". Its two
+small tiles, 20 px across (0.15 of a cell), were taken for tiles of the
+board: both are in line with a column, 1.2 and 1.3 cells below the last row,
+close enough to be linked to it (see [OCR](#ocr), step 2). The board a guest
+got on 2026-12-10 (Sumbreak #22: 1 2 1 / 1 2 1 / 2 2 4, circles) showed no
+note, and the guest player won it in 0:23. Whether the note comes back, or
+squares go for good, is not known.
+
 ## Solver
 
 Numbers only grow, so a tile with the smallest number on the board can only
@@ -193,6 +208,8 @@ of 2:
 Without the last check, which needs powers of 2, these are no slower than
 boards with as many factor tiles. sumbreak11 takes 0.5 ms and no wrong
 guess, sumbreak12 0.6 ms with a wrong guess, which the player shows.
+sumbreak13, a 3x3 board with a x2 tile (2026-12-08), takes 0.6 ms and no
+wrong guess.
 
 These boards are crowded with small numbers, which pair up in the most ways.
 A factor tile goes with any number, so it adds ways too: with a quarter of
@@ -215,9 +232,9 @@ show where the cells are.
    blobs of touching pixels, with a union-find over each row's runs. A blob is
    a tile if it is about as high as wide and fills at least 65% of its box (a
    square 98%, a circle 79%, the scalloped x2 and x4 circles 75%). The +2
-   tile's diamond fills 54%, and a factor tile of a spikier shape would fill
-   less too (a 12-pointed star 55-67%), so a blob filling at least 40% is a
-   tile too if it shows "×2", "×4" or "+2".
+   tile's diamond fills 54%, and the x2 tile drawn as a 12-pointed starburst
+   63% (sumbreak13.png; drawn ones 55-67%), so a blob filling at least 40%
+   is a tile too if it shows "×2", "×4" or "+2".
 2. **Board:** tiles whose middles are level make up a row, and tiles one
    above the other a column. The step between cells is the most usual
    distance from a tile to the nearest one in its row or column. On a board
@@ -225,6 +242,12 @@ show where the cells are.
    is the biggest group of tiles linked that way, and coloured things
    elsewhere aren't part of it, even right above a column: a signed-in
    member's top bar has LinkedIn's blue logo, a red dot and a round photo.
+   Nor is a tile less than 0.3 of a step across: the smallest tile, a 1's
+   circle, is 0.38 of a cell. Since 2026-12-08 a note below the board may
+   show a round and a square 2 in its text (sumbreak13.png). They are 0.15
+   of a cell across on a 3x3 board and would be 0.2 on a 4x4 one, whose
+   board is as tall. Both are in line with a column, less than 1.5 cells
+   below the last row, so that close they would be linked to the board.
 3. **Grid:** the pitch is the board's span divided by its number of steps.
    Rows and columns may be empty, and every tile must sit within 15% of a
    pitch of its cell's middle. A board has at least 3 rows and 3 columns. The
@@ -294,6 +317,7 @@ boards seen by a guest.
 | sumbreak10, with circles and a x4 tile (2026-11-27, shades only) | 0.741 | 0.785 |
 | sumbreak11, 3x3 with +2 tiles (2026-12-06, shades only; 0.746 at 1.5) | 0.783 | 0.694 |
 | sumbreak12, 4x4 with +2 tiles (2026-12-06, shades only; 0.698 at 1.5) | 0.713 | 0.702 |
+| sumbreak13, 3x3 with a starburst x2 tile (2026-12-08, shades only; 0.827 at 1.25, 0.903 at 1.5) | 0.893 | 0.894 |
 | sudoku1, patches1, zip1, zip2 | 0.649 (sudoku1's 3) | 0.727 |
 | Zip of 2026-11-20 (zip3.png) | 0.572 (a thin 3) | |
 | Patches of 2026-11-20 | 0.662 (a 3) | |
@@ -343,8 +367,9 @@ Tested on the real board in both looks, at devicePixelRatio 1 and 2, on a
 game in progress with emptied cells, on the board with x2 tiles in both
 looks at both scales, on the 4x4 board with numbers up to 512 in both looks
 at 1, 1.5 and 2, on the board with a x4 tile (circles) at 1, 1.5 and 2, on
-both boards with +2 tiles (circles) at 1, 1.5 and 2, and on the result
-screen (no board). sumbreak5.png is also edited to show an x alone and a
+both boards with +2 tiles (circles) at 1, 1.5 and 2, on the board with a
+starburst x2 tile and a note with two small tiles below it (circles) at 1,
+1.5 and 2, and on the result screen (no board). sumbreak5.png is also edited to show an x alone and a
 ×16, which are refused, and a + or a star instead of its 16, which are
 refused at both scales; sumbreak11.png is edited to show a + alone and a +6
 on a diamond, which are refused. 6x6 boards with empty cells are
@@ -354,7 +379,11 @@ the columns. So are 6x6 boards with x2 tiles, and with x2 and x4 tiles:
 squares with a diamond, and starbursts with shallow and with deep points,
 which are read; and starbursts so spiky that they fill a third of their box,
 which are refused. A 6x6 board with +2 diamonds and numbers such as 3, 6
-and 14 is drawn in both looks at both scales, and read. A 2x screenshot reads in about 0.12 s.
+and 14 is drawn in both looks at both scales, and read. So is a 4x4 board
+of circles with a round and a square 2, 0.2 of a cell across, in line with
+two of its columns 1.25 and 1.45 cells below the last row. sumbreak13 reads
+in 0.05 s, and at twice its size in 0.16 s, as fast as sumbreak12 (0.15 s);
+sumbreak11 takes 0.21 s at twice its size (measured 2026-12-10).
 
 ## Moves
 

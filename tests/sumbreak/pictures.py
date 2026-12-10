@@ -8,8 +8,9 @@ reading digits, which the real screenshots check.
 
 A x2 tile is purple with "×2" in a greyish purple, as on sumbreak5.png: a
 square with a pale diamond, or, in the look with circles, a starburst. The
-real one is a scalloped circle (sumbreak6.png); a starburst with deeper
-points checks that a spikier x2 tile is still read. A x4 tile is the same
+real one is a scalloped circle (sumbreak6.png) or, on 2026-12-08, a
+12-pointed starburst filling 63% of its box (sumbreak13.png); a starburst
+with deeper points checks that a spikier x2 tile is still read. A x4 tile is the same
 with "×4", in the same colours as on sumbreak10.png. Pillow's font has no ×,
 so it is drawn as two strokes. A +2 tile is a purple diamond with "+2" on it,
 as on sumbreak11.png (circles), its + drawn as two strokes 0.86 as tall as

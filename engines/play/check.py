@@ -24,6 +24,7 @@ from ..common.actions import Action
 from .browser import Player
 from .games import GAMES, Game
 from .report import report
+from .verdict import Verdict
 
 # Guests see a start screen before the board, and on some machines Mini Sudoku
 # shows an intro before that.
@@ -45,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"no such game: {', '.join(unknown)}")
 
     verdicts = check_all(args.games or sorted(GAMES), args.out)
-    failed = [name for name, solved in verdicts.items() if not solved]
+    failed = [name for name, verdict in verdicts.items() if not verdict.solved]
     if failed:
         print(f"Not read or not solved: {', '.join(failed)}; see the screenshots in {args.out}")
     return 1 if failed else 0
@@ -58,9 +59,10 @@ def check_all(
     urls: Mapping[str, str] | None = None,
     start_wait: float = START_WAIT,
     board_wait: float = BOARD_WAIT,
-) -> dict[str, bool]:
-    """Check each game as a guest: {name: read and solved}. Prints a line per
-    game as it goes, and saves what each check saw in `out` (see check_game).
+) -> dict[str, Verdict]:
+    """Check each game as a guest: {name: whether it read and solved, where
+    the page ended up, and why it failed}. Prints a line per game as it goes,
+    and saves what each check saw in `out` (see check_game).
 
     Without a `browser`, it starts a fresh headless Chrome, never a logged-in
     profile. `urls` opens other pages than LinkedIn's."""
@@ -75,10 +77,12 @@ def check_all(
     verdicts = {}
     for name in names:
         game = GAMES[name]
+        url = urls.get(name, game.url)
         page = browser.new_page(viewport=VIEWPORT)
-        page.goto(urls.get(name, game.url))
-        verdicts[name] = solved = check_game(page, game, out, start_wait, board_wait)
-        print(f"{name:8} {'ok' if solved else 'FAILED'}", flush=True)
+        page.goto(url)
+        solved = check_game(page, game, out, start_wait, board_wait)
+        verdicts[name] = verdict = Verdict(url, page.url, solved)
+        print(f"{name:8} {'ok' if solved else f'FAILED: {verdict.reason}'}", flush=True)
         if not solved:
             print(f"         {_describe(page)}", flush=True)
         page.close()
