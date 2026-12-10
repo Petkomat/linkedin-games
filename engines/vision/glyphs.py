@@ -100,9 +100,33 @@ def _classify(glyph: np.ndarray, alphabet: str, at_least: float = 0.0) -> str:
     )
     if match < at_least:
         raise Unreadable(best, match)
-    if best in ("I", "J") and "I" in allowed and "J" in allowed:
-        return "J" if _turns_left_at_its_foot(glyph) else "I"
+    return _told_apart(best, glyph, allowed)
+
+
+def _told_apart(best: str, glyph: np.ndarray, allowed: list[str]) -> str:
+    """Letters the HOG mixes up, decided by shape instead: if the nearest is
+    one of a pair, the pair's test picks, True for the first letter."""
+    for first, second, is_first in (
+        ("J", "I", _turns_left_at_its_foot),
+        ("M", "N", _mirrors_itself),
+    ):
+        if best in (first, second) and first in allowed and second in allowed:
+            return first if is_first(glyph) else second
     return best
+
+
+def _mirrors_itself(glyph: np.ndarray) -> bool:
+    """True if the glyph overlaps its mirror image more than itself turned
+    upside down, as an M does: in the mirror its V is still a V. An N turned
+    upside down is an N again, and in the mirror its diagonal leans the other
+    way."""
+    solid = glyph > 0.5
+    return _overlap(solid, solid[:, ::-1]) > _overlap(solid, solid[::-1, ::-1])
+
+
+def _overlap(a: np.ndarray, b: np.ndarray) -> float:
+    """Pixels inked in both over pixels inked in either."""
+    return float((a & b).sum() / max(1, (a | b).sum()))
 
 
 def _turns_left_at_its_foot(glyph: np.ndarray) -> bool:

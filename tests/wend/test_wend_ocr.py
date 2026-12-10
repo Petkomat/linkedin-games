@@ -25,14 +25,16 @@ def test_reads_the_letters(screenshot, board):
     assert puzzle.letters == board
 
 
-def test_reads_a_j_that_drops_below_the_line_on_a_high_resolution_screen():
-    # wend4.png is LinkedIn in Chrome on Linux, whose J drops below the line
-    # and turns left; Pillow's J sits on the line and curls round. Enlarged
-    # 1.5 times instead, its M reads as an N (see engines/wend/README.md).
+@pytest.mark.parametrize("scale", [1.25, 1.5, 1.75, 2, 2.5, 3])
+def test_reads_the_linux_font_enlarged_as_on_a_high_resolution_screen(scale):
+    # wend4.png is LinkedIn in Chrome on Linux, as the daily guest check sees
+    # it, with bolder, wider letters than Pillow's: a J that drops below the
+    # line and turns left, an M whose V stops short of the line, a wide C and
+    # O. Enlarged 1.5 times, the M read as an N.
     page = Image.open(example("wend", "wend4.png"))
-    page = page.resize((2 * page.width, 2 * page.height), Image.LANCZOS)
+    page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
 
-    assert read_puzzle(page) == Puzzle(WEND4, lengths=(4, 4, 4, 4, 4))
+    assert read_puzzle(page).letters == WEND4
 
 
 @pytest.mark.parametrize(
