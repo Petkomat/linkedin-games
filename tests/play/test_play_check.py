@@ -4,9 +4,10 @@ the board, saves what it saw, and plays nothing."""
 import pytest
 
 from engines.play.games import GAMES
+from engines.play.verdict import NOT_READ, SENT_AWAY
 from tests.helpers import example
 
-from .pages import page_file, page_showing
+from .pages import hub_html, local_site, page_file, page_showing
 
 pytest.importorskip("playwright.sync_api", reason="needs: uv sync --extra browser")
 
@@ -80,5 +81,23 @@ def test_every_game_is_checked_on_its_own_page_and_reported_by_name(browser, tmp
 
     verdicts = check_all(["queens", "sudoku", "zip"], tmp_path / "out", browser, urls, start_wait=1, board_wait=5)
 
-    assert verdicts == {"queens": True, "sudoku": True, "zip": False}
+    assert {name: verdict.solved for name, verdict in verdicts.items()} == {"queens": True, "sudoku": True, "zip": False}
+    assert verdicts["queens"].reason is None
+    assert verdicts["zip"].final_url == blank.as_uri(), "it stayed on the game's page"
+    assert verdicts["zip"].reason == NOT_READ
     assert (tmp_path / "out" / "zip.png").exists(), "what the failed check saw"
+
+
+def test_a_game_whose_page_sends_the_guest_elsewhere_is_sent_away_and_says_where_it_ended(browser, tmp_path):
+    # Run 48156737119: LinkedIn sent the guest from /games/zip/ to the games hub,
+    # and the check waited there for a board that never came.
+    pages = {"/games/zip/": "<script>location.replace('/games/')</script>", "/games/": hub_html(("Zip", "/games/zip/", False))}
+    with local_site(lambda path: (pages.get(path, ""), "text/html")) as (site, _):
+        verdicts = check_all(["zip"], tmp_path, browser, {"zip": f"{site}games/zip/"}, start_wait=0, board_wait=2)
+
+    zip_ = verdicts["zip"]
+    assert not zip_.solved
+    assert zip_.url == f"{site}games/zip/"
+    assert zip_.final_url == f"{site}games/"
+    assert zip_.reason == SENT_AWAY
+    assert (tmp_path / "zip.png").exists(), "what the failed check saw"
