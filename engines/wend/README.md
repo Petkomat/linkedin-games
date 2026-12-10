@@ -49,8 +49,12 @@ cell):
 3. **Letters:** the tile's dark pixels go to the shared HOG glyph reader
    (`engines/vision/glyphs.py`). It narrows the candidates by number of holes
    (A, D, O, P, Q, R have one; B has two), then compares them with letters
-   rendered from Pillow's bundled font. An I or a J is then decided by its
-   shape: a J's foot reaches left of its stem, an I is a straight bar.
+   rendered from Pillow's bundled font. Four pairs that differ by one part
+   are then decided by looking for the part, not by HOG: a J's foot reaches
+   left of its stem (an I is a straight bar), an N's ink sinks across its
+   middle third (an M's V goes down and up again), and a G's bar or a Q's
+   tail makes its bottom right heavier than its bottom left (a C's or an
+   O's isn't).
 4. **Word lengths:** below the board, each word is a row of light grey
    squares. The squares in each row are counted; the wide grey Undo button
    isn't square, so it doesn't count. wend1.png is cropped above them, so it
@@ -72,9 +76,33 @@ now tells I from J by shape. The grid, the grey cells and the word lengths
 (five rows of 4 squares, under a grey "Use a hint" bar that isn't square)
 read as before.
 
-wend4.png reads at its own size and enlarged 1.25, 1.75, 2, 2.5 and 3 times.
-Enlarged 1.5 times, its M reads as an N. Even at its own size that M
-matches Pillow's M only 0.71, because its V stops three quarters of the way
-down, where Pillow's reaches the line. The daily check takes its screenshots
-at device pixel ratio 1, and the Windows screenshots read at every size from
-0.75 to 3 times.
+Its M, C and O were close to the wrong letter too. The M's V stops three
+quarters of the way down, where Pillow's reaches the line, so it matched
+Pillow's M only 0.71; enlarged 1.5 times, a pixel of anti-aliasing beside
+it made it Pillow's N. The C and O matched Pillow's G and Q within 0.06,
+and printed a little lighter, the O read as a Q. These pairs are now decided
+by shape (step 3 above), with wide margins:
+
+| Linux letter | HOG: best, runner-up | shape measure | its letter / the other |
+|---|---|---|---|
+| M, own size | M 0.71, Y 0.45 | ink sinks 0.02 of the height | M below 0.2, N 0.24 and more |
+| M, 1.5 times | N 0.72, U 0.63 (M 0.62) | 0.01 | |
+| C, own size | C 0.79, G 0.73 | bottom right / bottom left 0.65 | C below 1, G 1.25 and more |
+| C, 1.5 times | C 0.81, G 0.75 | 0.67 | |
+| O, own size | O 0.86, Q 0.80 | bottom right / bottom left 1.04 | O below 1.16, Q 1.20 and more |
+| O, 1.5 times | O 0.88, Q 0.86 | 1.02 | |
+
+The ranges in the last column are what every M, N, C, G and O on wend1,
+wend2 and wend4 measured, shrunk to 3/4 or enlarged up to 3 times, printed
+lighter or darker, a pixel bolder, or with a stray pixel beside the box (the
+M at most 0.13, the C 0.97 and the O 1.10). Those variations helped find the
+measures: the first ones went by the glyph's box, and one stray pixel moved
+its middle enough to turn an N into an M or an O into a Q. There is no real
+Q and no Linux G yet: the Q's figure is Pillow's Q, whose tail is shorter
+than the Linux and Windows fonts', and the G's is the Windows G.
+
+wend4.png's letters read at its own size, enlarged 1.25 to 3 times, and
+printed lighter. The daily check takes its screenshots at device pixel ratio
+1, and the Windows screenshots read at every size from 0.75 to 3 times. Left
+as they are: made a pixel bolder and enlarged 1.25 or 1.5 times, the Linux M
+reads as a W or an H, and shrunk to 3/4, its A reads as an O.

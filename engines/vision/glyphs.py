@@ -12,11 +12,25 @@ number of holes (8 and B have two; 0, 6, 9, A, D, O, P, Q, R and sometimes 4
 have one), which holds in any plain font. That alone separates most of the
 usual mix-ups (3/8, 9/8, 5/6, O/C).
 
-A glyph read as I or J is then told apart by its shape, not its HOG: a J's
-foot reaches left of its stem, an I is a straight bar. LinkedIn's J in Chrome
-on Linux is a stem that drops below the line and turns left in a short foot.
-Its HOG matched Pillow's I 0.94 and Pillow's J, which sits on the line and
-curls round, only 0.12.
+Four pairs of letters are each one letter plus a part the other hasn't got,
+and Chrome on Linux (the daily check) draws them bolder and wider than
+Pillow, so their HOG matches lie close together or the wrong way round. A
+glyph read as either letter of a pair is decided by looking for the part:
+- J or I: a J's foot reaches left of its stem, an I is a straight bar.
+  LinkedIn's J on Linux drops below the line and turns left in a short foot;
+  its HOG matched Pillow's I 0.94 and Pillow's J, which curls round on the
+  line, 0.12.
+- N or M: across the middle third of its width an N's ink sinks along the
+  diagonal; an M's V goes down and up again. On Linux an M's V stops short of
+  the line, and enlarged 1.5 times the M matched Pillow's N 0.72, its own
+  letter only 0.62.
+- G or C, Q or O: a G's bar and a Q's tail put more ink in the bottom-right
+  quarter than in the bottom-left. A C has only its lower end there, and an
+  O is as heavy on both sides. Linux's C and O matched Pillow's G and Q
+  within 0.06, and a stray pixel beside an O's box tipped it to Q.
+The measures go by where most of the ink is (its 5th to 95th percentile, or
+the middle of the hole), not by the glyph's box, which a single pixel of
+anti-aliasing widens.
 
 By default a glyph is read as its nearest digit, however poor the match. A
 caller may ask for a match of at least so much (the cosine of the two
@@ -49,9 +63,9 @@ SIDE, ZONES, BINS = 32, 4, 8  # descriptor: SIDExSIDE glyph, ZONESxZONES zones, 
 STROKE_WEIGHTS = (0, 2, 4, 6)
 FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns left
 TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
-SPREAD = 5  # percent of a glyph's ink at each end of an axis left out of where it starts and ends
-FALL = 0.2  # of the height, across the middle third: an N's ink sinks 0.24 and more, an M's 0.13 at most
-TAIL = 1.16  # bottom right over bottom left, about the hole: Pillow's Q 1.20 and more, an O 1.10 at most
+SPREAD = 5  # percent of the ink at each end of an axis: beyond where a glyph starts and ends
+FALL = 0.2  # of the height, across the middle third: an N's ink sinks 0.24+, an M's 0.13 at most
+TAIL = 1.16  # bottom right over bottom left, about the hole: Pillow's Q 1.20+, an O 1.10 at most
 
 
 class Unreadable(ValueError):

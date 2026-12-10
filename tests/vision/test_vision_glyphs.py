@@ -29,8 +29,10 @@ def with_stray_pixel(glyph: np.ndarray, side: str) -> np.ndarray:
     return padded
 
 
-# Letters from wend4.png, LinkedIn's Wend of 2026-12-10 in Chrome on Linux, as
-# the daily guest check sees it: bolder and wider than Pillow's.
+# Letters as LinkedIn prints them. LINUX_ ones are from wend4.png, the Wend of
+# 2026-12-10 in Chrome on Linux as the daily guest check sees it, bolder and
+# wider than Pillow's; WINDOWS_ ones from wend1.png, in Chrome on Windows.
+# Each is changed as a different screen or font weight would draw it.
 LINUX_O_SMALL = drawn("""
     ....#####....
     ..#########..
@@ -63,6 +65,17 @@ LINUX_O_LIGHT = drawn("""
     ......###.....
 """)  # shrunk to 3/4 and printed lighter
 
+
+@pytest.mark.parametrize("side", ["left", "right"])
+@pytest.mark.parametrize("o", [LINUX_O_SMALL, LINUX_O_LIGHT], ids=["small", "light"])
+def test_a_stray_pixel_beside_an_o_does_not_make_it_a_q(o, side):
+    # The pixel widens the glyph's box by a column, so the descriptor sees the
+    # O's outline on that side, and Pillow's Q matched that best. Nor may it
+    # move where the O's bottom is split into left and right.
+    assert read_letter(o) == "O"
+    assert read_letter(with_stray_pixel(o, side)) == "O"
+
+
 # wend1.png's N, from LinkedIn in Chrome on Windows, printed darker: its left
 # stem is a column thicker than its right.
 WINDOWS_N_DARK = drawn("""
@@ -87,13 +100,11 @@ WINDOWS_N_DARK = drawn("""
 
 
 @pytest.mark.parametrize("side", ["left", "right"])
-@pytest.mark.parametrize("o", [LINUX_O_SMALL, LINUX_O_LIGHT], ids=["small", "light"])
-def test_a_stray_pixel_beside_an_o_does_not_make_it_a_q(o, side):
-    # The pixel widens the glyph's box by a column, so the descriptor sees the
-    # O's outline on that side, and Pillow's Q matched that best. Nor may it
-    # move where the O's bottom is split into left and right.
-    assert read_letter(o) == "O"
-    assert read_letter(with_stray_pixel(o, side)) == "O"
+def test_a_stray_pixel_beside_an_n_does_not_make_it_an_m(side):
+    # The pixel moves the middle of the glyph's box by half a pixel. Measured
+    # from there, this lopsided N's ink lay as an M's does.
+    assert read_letter(WINDOWS_N_DARK) == "N"
+    assert read_letter(with_stray_pixel(WINDOWS_N_DARK, side)) == "N"
 
 
 LINUX_N_BLACK = drawn("""
@@ -117,20 +128,12 @@ LINUX_N_BLACK = drawn("""
     #######...########
     #######...########
     .#####.....######.
-""")  # printed lighter, then a pixel bolder all round, as in a black weight
-
-
-@pytest.mark.parametrize("side", ["left", "right"])
-def test_a_stray_pixel_beside_an_n_does_not_make_it_an_m(side):
-    # Mirrored about the middle of its box, widened by the pixel, this N
-    # overlapped itself more than turned upside down, as an M does.
-    assert read_letter(WINDOWS_N_DARK) == "N"
-    assert read_letter(with_stray_pixel(WINDOWS_N_DARK, side)) == "N"
+""")  # wend4.png's N printed lighter, then a pixel bolder all round, as in a black weight
 
 
 def test_a_black_n_is_not_an_m():
-    # Its middle is nearly solid ink, so where the ink lies barely correlates
-    # with how far right it is. Its diagonal shows in the slits beside it.
+    # Its middle is nearly solid ink. The diagonal shows only in the slits
+    # beside it, which leave each column's ink a little lower than the last.
     assert read_letter(LINUX_N_BLACK) == "N"
 
 
@@ -151,7 +154,7 @@ LINUX_C_THIN = drawn("""
     ..####.......
     ...##########
     .....########
-""")  # printed lighter and a pixel thinner, as in a lighter weight of the font
+""")  # wend4.png's C printed lighter and a pixel thinner, as in a lighter weight
 
 
 def test_a_thin_c_is_not_a_g():
