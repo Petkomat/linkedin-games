@@ -30,7 +30,10 @@ glyph read as either letter of a pair is decided by looking for the part:
   within 0.06, and a stray pixel beside an O's box tipped it to Q.
 The measures go by where most of the ink is (its 5th to 95th percentile, or
 the middle of the hole), not by the glyph's box, which a single pixel of
-anti-aliasing widens.
+anti-aliasing widens. Each decides only where it is clear: in some fonts and
+sizes the two letters measure alike (a G's bar lying on the middle, a small
+M's V looking lopsided), and there the HOG's choice stands. The bounds and
+what real fonts measure are in engines/wend/README.md.
 
 By default a glyph is read as its nearest digit, however poor the match. A
 caller may ask for a match of at least so much (the cosine of the two

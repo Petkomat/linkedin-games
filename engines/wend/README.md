@@ -54,7 +54,9 @@ cell):
    left of its stem (an I is a straight bar), an N's ink sinks across its
    middle third (an M's V goes down and up again), and a G's bar or a Q's
    tail makes its bottom right heavier than its bottom left (a C's or an
-   O's isn't).
+   O's isn't). Where the shape can't tell, because its measure lies between
+   what the two letters measure or there is too little to measure, the HOG's
+   choice stands.
 4. **Word lengths:** below the board, each word is a row of light grey
    squares. The squares in each row are counted; the wide grey Undo button
    isn't square, so it doesn't count. wend1.png is cropped above them, so it
@@ -81,28 +83,46 @@ quarters of the way down, where Pillow's reaches the line, so it matched
 Pillow's M only 0.71; enlarged 1.5 times, a pixel of anti-aliasing beside
 it made it Pillow's N. The C and O matched Pillow's G and Q within 0.06,
 and printed a little lighter, the O read as a Q. These pairs are now decided
-by shape (step 3 above), with wide margins:
+by shape (step 3 above):
 
-| Linux letter | HOG: best, runner-up | shape measure | its letter / the other |
+| Linux letter | HOG: best, runner-up | shape measure | clearly this letter / the other |
 |---|---|---|---|
-| M, own size | M 0.71, Y 0.45 | ink sinks 0.02 of the height | M below 0.2, N 0.24 and more |
+| M, own size | M 0.71, Y 0.45 (N 0.40) | ink sinks 0.02 of the height | M up to 0.2, N from 0.4 |
 | M, 1.5 times | N 0.72, U 0.63 (M 0.62) | 0.01 | |
-| C, own size | C 0.79, G 0.73 | bottom right / bottom left 0.65 | C below 1, G 1.25 and more |
+| C, own size | C 0.79, G 0.73 | bottom right / bottom left 0.65 | C up to 0.85, G from 1.15 |
 | C, 1.5 times | C 0.81, G 0.75 | 0.67 | |
-| O, own size | O 0.86, Q 0.80 | bottom right / bottom left 1.04 | O below 1.16, Q 1.20 and more |
+| O, own size | O 0.86, Q 0.80 | the same about the hole, 1.04 | O up to 1.1, Q from 1.2 |
 | O, 1.5 times | O 0.88, Q 0.86 | 1.02 | |
 
-The ranges in the last column are what every M, N, C, G and O on wend1,
-wend2 and wend4 measured, shrunk to 3/4 or enlarged up to 3 times, printed
-lighter or darker, a pixel bolder, or with a stray pixel beside the box (the
-M at most 0.13, the C 0.97 and the O 1.10). Those variations helped find the
-measures: the first ones went by the glyph's box, and one stray pixel moved
-its middle enough to turn an N into an M or an O into a Q. There is no real
-Q and no Linux G yet: the Q's figure is Pillow's Q, whose tail is shorter
-than the Linux and Windows fonts', and the G's is the Windows G.
+Between the bounds in the last column the shape can't tell, and the HOG's
+choice stands. They come from 2,796 letters: every M, N, C, G and O on
+wend1, wend2 and wend4, shrunk to 3/4 or enlarged up to 3 times, printed
+lighter or darker, a pixel bolder, or with a stray pixel beside the box; and
+M, N, C, G, O and Q from 12 to 54 px in DejaVu Sans Bold (the font Chrome on
+Linux prints them in: its J is wend4's to the pixel), Arial, Arial Bold,
+Segoe UI, Segoe UI Semibold, Verdana Bold and Tahoma Bold, and Pillow's.
+- M sinks 0.34 at most and N 0.24 at least, both in small or black letters:
+  in a small M the middle third is a few columns and its V looks lopsided
+  there. Nine M's in ten sink less than 0.1, and 99 N's in 100 0.4 or more.
+- C's bottom right holds up to 1.00 of its bottom left (Arial, 16 px tall)
+  and G's from 0.97 (DejaVu Sans Bold, 16 px tall), because a G's bar lies
+  about on the line between the halves. 94% of C's hold under 0.85 and 97%
+  of G's over 1.15.
+- O's hold up to 1.10, apart from some under 13 px tall, and Q's from 1.20
+  (Pillow's; 1.22 in the system fonts).
 
-wend4.png's letters read at its own size, enlarged 1.25 to 3 times, and
-printed lighter. The daily check takes its screenshots at device pixel ratio
-1, and the Windows screenshots read at every size from 0.75 to 3 times. Left
-as they are: made a pixel bolder and enlarged 1.25 or 1.5 times, the Linux M
-reads as a W or an H, and shrunk to 3/4, its A reads as an O.
+Against the HOG alone, the reader now gets 77 of those letters more right,
+among them DejaVu Sans Bold's O 16, 19 and 20 px tall (the HOG reads it as
+Q), Segoe UI's C 13 and 14 px tall (G) and Arial Bold's M 26, 29, 36 and 39
+px tall (N), and one more wrong, Arial's O 12 px tall (Q). The 27 they both get wrong the
+HOG takes for a letter of no pair: an M for W, H, L or V, a C for L or E, an
+O for D. The first measures went by the glyph's box, and one stray pixel
+moved its middle enough to turn an N into an M or an O into a Q; now they go
+by the middle of the ink's spread or of the hole.
+
+wend4.png reads at its own size and enlarged 1.25 to 3 times, and its letters
+read printed lighter; enlarged 1.75 times, its word lengths gain two rows of
+one square (#74). The daily check takes its screenshots at device pixel
+ratio 1, and the Windows screenshots read at every size from 0.75 to 3 times.
+Left as they are: made a pixel bolder and enlarged 1.25 or 1.5 times, the
+Linux M reads as a W or an H, and shrunk to 3/4, its A reads as an O.
