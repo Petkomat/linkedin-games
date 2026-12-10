@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 from PIL import Image
 
@@ -33,6 +34,17 @@ def test_reads_the_linux_font_enlarged_as_on_a_high_resolution_screen(scale):
     # O. Enlarged 1.5 times, the M read as an N.
     page = Image.open(example("wend", "wend4.png"))
     page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
+
+    assert read_puzzle(page).letters == WEND4
+
+
+@pytest.mark.parametrize("gamma", [1.5, 2])
+def test_reads_the_linux_font_printed_lighter(gamma):
+    # The board as the daily check takes it, with every shade lighter: thinner
+    # letters, whose anti-aliased edges cross the ink threshold elsewhere. Two
+    # stray pixels beside an O widened its box, and the O read as a Q.
+    page = np.asarray(Image.open(example("wend", "wend4.png")).convert("RGB"), dtype=float) / 255
+    page = Image.fromarray((255 * page**gamma).round().astype(np.uint8))
 
     assert read_puzzle(page).letters == WEND4
 

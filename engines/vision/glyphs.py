@@ -49,6 +49,7 @@ SIDE, ZONES, BINS = 32, 4, 8  # descriptor: SIDExSIDE glyph, ZONESxZONES zones, 
 STROKE_WEIGHTS = (0, 2, 4, 6)
 FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns left
 TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
+HEAVIER = 1.125  # a Q's bottom right over its bottom left: at least 1.21; an O's at most 1.05
 
 
 class Unreadable(ValueError):
@@ -109,6 +110,7 @@ def _told_apart(best: str, glyph: np.ndarray, allowed: list[str]) -> str:
     for first, second, is_first in (
         ("J", "I", _turns_left_at_its_foot),
         ("M", "N", _mirrors_itself),
+        ("Q", "O", _heavy_at_the_bottom_right),
     ):
         if best in (first, second) and first in allowed and second in allowed:
             return first if is_first(glyph) else second
@@ -122,6 +124,17 @@ def _mirrors_itself(glyph: np.ndarray) -> bool:
     way."""
     solid = glyph > 0.5
     return _overlap(solid, solid[:, ::-1]) > _overlap(solid, solid[::-1, ::-1])
+
+
+def _heavy_at_the_bottom_right(glyph: np.ndarray) -> bool:
+    """True if the glyph's bottom-right quarter holds HEAVIER times the ink
+    of its bottom-left quarter or more, as a Q's tail makes it. An O's
+    bottom is as heavy on both sides."""
+    solid = glyph > 0.5
+    height, width = solid.shape
+    bottom = solid[(height + 1) // 2 :]  # the rows below the middle one
+    left, right = bottom[:, : width // 2].sum(), bottom[:, (width + 1) // 2 :].sum()
+    return right >= HEAVIER * left
 
 
 def _overlap(a: np.ndarray, b: np.ndarray) -> float:
