@@ -26,7 +26,22 @@ def test_reads_the_letters(screenshot, board):
     assert puzzle.letters == board
 
 
-@pytest.mark.parametrize("scale", [1.25, 1.5, 1.75, 2, 2.5, 3])
+@pytest.mark.parametrize(
+    "scale",
+    [
+        1.25,
+        1.5,
+        pytest.param(
+            1.75,
+            marks=pytest.mark.xfail(
+                strict=True, reason="#74: the word lengths read two extra rows of one square"
+            ),
+        ),
+        2,
+        2.5,
+        3,
+    ],
+)
 def test_reads_the_linux_font_enlarged_as_on_a_high_resolution_screen(scale):
     # wend4.png is LinkedIn in Chrome on Linux, as the daily guest check sees
     # it, with bolder, wider letters than Pillow's: a J that drops below the
@@ -35,7 +50,7 @@ def test_reads_the_linux_font_enlarged_as_on_a_high_resolution_screen(scale):
     page = Image.open(example("wend", "wend4.png"))
     page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
 
-    assert read_puzzle(page).letters == WEND4
+    assert read_puzzle(page) == Puzzle(WEND4, lengths=(4, 4, 4, 4, 4))
 
 
 @pytest.mark.parametrize("gamma", [1.5, 2])
