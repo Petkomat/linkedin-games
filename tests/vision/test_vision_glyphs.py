@@ -96,12 +96,42 @@ def test_a_stray_pixel_beside_an_o_does_not_make_it_a_q(o, side):
     assert read_letter(with_stray_pixel(o, side)) == "O"
 
 
+LINUX_N_BLACK = drawn("""
+    .######.....#####.
+    ########...#######
+    ########...#######
+    #########..#######
+    #########..#######
+    ##########.#######
+    ##########.#######
+    ##################
+    ##################
+    ##################
+    ##################
+    ##################
+    ##################
+    #######.##########
+    #######.##########
+    #######..#########
+    #######..#########
+    #######...########
+    #######...########
+    .#####.....######.
+""")  # printed lighter, then a pixel bolder all round, as in a black weight
+
+
 @pytest.mark.parametrize("side", ["left", "right"])
 def test_a_stray_pixel_beside_an_n_does_not_make_it_an_m(side):
     # Mirrored about the middle of its box, widened by the pixel, this N
     # overlapped itself more than turned upside down, as an M does.
     assert read_letter(WINDOWS_N_DARK) == "N"
     assert read_letter(with_stray_pixel(WINDOWS_N_DARK, side)) == "N"
+
+
+def test_a_black_n_is_not_an_m():
+    # Its middle is nearly solid ink, so where the ink lies barely correlates
+    # with how far right it is. Its diagonal shows in the slits beside it.
+    assert read_letter(LINUX_N_BLACK) == "N"
 
 
 LINUX_C_THIN = drawn("""

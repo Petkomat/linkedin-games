@@ -50,7 +50,7 @@ STROKE_WEIGHTS = (0, 2, 4, 6)
 FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns left
 TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
 SPREAD = 5  # percent of a glyph's ink at each end of an axis left out of where it starts and ends
-SLOPE = 0.4  # down against right in the middle third: an N's diagonal 0.52 and more, an M's V 0.22 at most
+FALL = 0.2  # of the height, across the middle third: an N's ink sinks 0.24 and more, an M's 0.13 at most
 TAIL = 1.16  # bottom right over bottom left: Pillow's Q 1.21 and more, an O 1.11 at most
 
 
@@ -122,18 +122,21 @@ def _told_apart(best: str, glyph: np.ndarray, allowed: list[str]) -> str:
 
 
 def _has_a_diagonal(glyph: np.ndarray) -> bool:
-    """True if the ink in the middle third of the glyph's width runs downhill
-    from left to right, as an N's diagonal does: how far right and how far
-    down its pixels are correlate more than SLOPE. An M's V goes down and up
-    again there, which correlates about 0."""
+    """True if, across the middle third of the glyph's width, its ink sinks
+    by more than FALL of its height, as along an N's diagonal. An M's V goes
+    down and up again there. Each column counts by how deep its ink lies on
+    average, not by how much ink it has, so a black N sinks as far as a thin
+    one: its diagonal shows in the slits beside it."""
     down, right = np.nonzero(glyph > 0.5)
     left_end, right_end = _spread(right)
+    top, bottom = _spread(down)
     third = (right_end - left_end) / 3
-    middle = (right > left_end + third) & (right < right_end - third)
-    down, right = down[middle], right[middle]
-    if np.unique(down).size < 2 or np.unique(right).size < 2:
-        return False  # nothing in the middle, or a straight line: no diagonal
-    return float(np.corrcoef(right, down)[0, 1]) > SLOPE
+    columns = [x for x in np.unique(right) if left_end + third < x < right_end - third]
+    if len(columns) < 2:
+        return False
+    depths = [down[right == x].mean() for x in columns]
+    sinks = np.polyfit(columns, depths, 1)[0] * third
+    return bool(sinks > FALL * (bottom - top))
 
 
 def _has_a_bar(glyph: np.ndarray) -> bool:
