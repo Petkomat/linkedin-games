@@ -8,7 +8,7 @@ from engines.sumbreak import DOUBLE, PLUS_TWO, QUADRUPLE, Puzzle
 from engines.sumbreak.ocr import read_puzzle, scan
 from tests.helpers import example
 
-from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, SUMBREAK13, board
+from .boards import SUMBREAK1, SUMBREAK4, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, SUMBREAK13, SUMBREAK14, board
 from .generator import random_puzzle
 from .pictures import MARGIN, drawn
 
@@ -91,16 +91,26 @@ def test_reads_a_plus2_tile_as_a_tile_that_adds_2(screenshot, puzzle, scale):
     assert read_puzzle(page) == puzzle
 
 
+@pytest.mark.parametrize(
+    ("screenshot", "puzzle"),
+    [
+        # The daily check of 2026-12-08 took them for a fourth and fifth row
+        # (issue #57): a round 2 and a square 2, 20 px across, in a line of
+        # text 1.2 and 1.3 cells below the last row, the round one in line
+        # with the third column.
+        ("sumbreak13.png", SUMBREAK13),
+        # And so did that of 2026-12-10 (issue #68), on the code from before
+        # the fix: the same note under another board, the square 2 in line
+        # with the first column, whose last tile is a 2 too.
+        ("sumbreak14.png", SUMBREAK14),
+    ],
+)
 @pytest.mark.parametrize("scale", [1, 1.5, 2])
-def test_small_tiles_in_a_note_below_the_board_are_not_part_of_it(scale):
-    # The daily check of 2026-12-10 took them for a fourth and fifth row
-    # (issue #57): a round 2 and a square 2, 20 px across, in a line of text
-    # 1.2 and 1.3 cells below the last row, the round one in line with the
-    # third column.
-    page = Image.open(example("sumbreak", "sumbreak13.png"))
+def test_small_tiles_in_a_note_below_the_board_are_not_part_of_it(screenshot, puzzle, scale):
+    page = Image.open(example("sumbreak", screenshot))
     page = page.resize((round(scale * page.width), round(scale * page.height)), Image.LANCZOS)
 
-    assert read_puzzle(page) == SUMBREAK13
+    assert read_puzzle(page) == puzzle
 
 
 def sumbreak5_with_its_top_x2_showing(sign: str) -> Image.Image:
