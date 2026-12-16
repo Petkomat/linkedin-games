@@ -90,7 +90,7 @@ SUMBREAK12 = board("""
 """)
 
 # Typed in from examples/sumbreak/sumbreak13.png, the daily board of
-# 2026-12-10, which the daily guest check refused (issue #57). The board is
+# 2026-12-08, which the daily guest check refused (issue #57). The board is
 # nothing new: circles, and a x2 tile drawn as a spiky starburst. Below it,
 # a note says that Sumbreak "is getting a glow up", with a small round 2 and
 # a small square 2 in its text, which were taken for tiles of the board. Its
@@ -99,4 +99,15 @@ SUMBREAK13 = board("""
      1  1  2
      4 x2  2
      8  8  4
+""")
+
+# Typed in from examples/sumbreak/sumbreak14.png, the daily board of
+# 2026-12-10 (Sumbreak #22), which the daily guest check refused (issue #68).
+# That check ran on the code from before the fix for sumbreak13. Circles, and
+# the same note below the board: its square 2 is in line with the first
+# column, whose last tile is a 2 too. Its numbers add up to 16.
+SUMBREAK14 = board("""
+     1  2  1
+     1  2  1
+     2  2  4
 """)
