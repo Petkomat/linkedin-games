@@ -12,11 +12,28 @@ number of holes (8 and B have two; 0, 6, 9, A, D, O, P, Q, R and sometimes 4
 have one), which holds in any plain font. That alone separates most of the
 usual mix-ups (3/8, 9/8, 5/6, O/C).
 
-A glyph read as I or J is then told apart by its shape, not its HOG: a J's
-foot reaches left of its stem, an I is a straight bar. LinkedIn's J in Chrome
-on Linux is a stem that drops below the line and turns left in a short foot.
-Its HOG matched Pillow's I 0.94 and Pillow's J, which sits on the line and
-curls round, only 0.12.
+Four pairs of letters are each one letter plus a part the other hasn't got,
+and Chrome on Linux (the daily check) draws them bolder and wider than
+Pillow, so their HOG matches lie close together or the wrong way round. A
+glyph read as either letter of a pair is decided by looking for the part:
+- J or I: a J's foot reaches left of its stem, an I is a straight bar.
+  LinkedIn's J on Linux drops below the line and turns left in a short foot;
+  its HOG matched Pillow's I 0.94 and Pillow's J, which curls round on the
+  line, 0.12.
+- N or M: across the middle third of its width an N's ink sinks along the
+  diagonal; an M's V goes down and up again. On Linux an M's V stops short of
+  the line, and enlarged 1.5 times the M matched Pillow's N 0.72, its own
+  letter only 0.62.
+- G or C, Q or O: a G's bar and a Q's tail put more ink in the bottom-right
+  quarter than in the bottom-left. A C has only its lower end there, and an
+  O is as heavy on both sides. Linux's C and O matched Pillow's G and Q
+  within 0.06, and a stray pixel beside an O's box tipped it to Q.
+The measures go by where most of the ink is (its 5th to 95th percentile, or
+the middle of the hole), not by the glyph's box, which a single pixel of
+anti-aliasing widens. Each decides only where it is clear: in some fonts and
+sizes the two letters measure alike (a G's bar lying on the middle, a small
+M's V looking lopsided), and there the HOG's choice stands. The bounds and
+what real fonts measure are in engines/wend/README.md.
 
 By default a glyph is read as its nearest digit, however poor the match. A
 caller may ask for a match of at least so much (the cosine of the two
@@ -35,7 +52,7 @@ from functools import cache
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from .morphology import bbox, count_holes
+from .morphology import bbox, count_holes, fill_holes
 
 DIGITS = "0123456789"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -49,6 +66,13 @@ SIDE, ZONES, BINS = 32, 4, 8  # descriptor: SIDExSIDE glyph, ZONESxZONES zones, 
 STROKE_WEIGHTS = (0, 2, 4, 6)
 FOOT = 0.2  # of the glyph's height: the bottom rows, where a J's foot turns left
 TURN = 0.4  # of its stem's width: how far left of the stem a J's foot reaches at least
+SPREAD = 5  # percent of the ink at each end of an axis: beyond where a glyph starts and ends
+# Where the look-alike pairs' shape measures are clear: at or below the first
+# number the plain letter, at or above the second the one with the part. In
+# between, the HOG's choice stands. The ranges are of real fonts' letters.
+SINKS = (0.2, 0.4)  # of the height, across the middle third: M 0.34 at most, N 0.24 and more
+BAR = (0.85, 1.15)  # bottom right over bottom left: C 1.00 at most, G 0.97 and more
+TAIL = (1.1, 1.2)  # the same about the hole's middle: O 1.10 at most, Q 1.20 and more
 
 
 class Unreadable(ValueError):
@@ -100,9 +124,92 @@ def _classify(glyph: np.ndarray, alphabet: str, at_least: float = 0.0) -> str:
     )
     if match < at_least:
         raise Unreadable(best, match)
-    if best in ("I", "J") and "I" in allowed and "J" in allowed:
-        return "J" if _turns_left_at_its_foot(glyph) else "I"
+    return _told_apart(best, glyph, allowed)
+
+
+def _told_apart(best: str, glyph: np.ndarray, allowed: list[str]) -> str:
+    """Letters the HOG mixes up, decided by shape instead: if the nearest is
+    one of a pair, the pair's test looks for the part the first letter has
+    and the second hasn't. If the shape can't tell, the HOG's choice stands."""
+    for first, second, has_the_part in (
+        ("J", "I", _turns_left_at_its_foot),
+        ("N", "M", _has_a_diagonal),
+        ("G", "C", _has_a_bar),
+        ("Q", "O", _has_a_tail),
+    ):
+        if best in (first, second) and first in allowed and second in allowed:
+            found = has_the_part(glyph)
+            return best if found is None else first if found else second
     return best
+
+
+def _has_a_diagonal(glyph: np.ndarray) -> bool | None:
+    """Whether, across the middle third of the glyph's width, its ink sinks
+    as along an N's diagonal (by SINKS of its height); an M's V goes down and
+    up again there. Each column counts by how deep its ink lies on average,
+    not by how much ink it has, so a black N sinks as far as a thin one: its
+    diagonal shows in the slits beside it. In a small M the middle third is
+    a few columns, its V looks lopsided there, and the shape can't tell."""
+    down, right = np.nonzero(glyph > 0.5)
+    left_end, right_end = _spread(right)
+    top, bottom = _spread(down)
+    third = (right_end - left_end) / 3
+    columns = [x for x in np.unique(right) if left_end + third < x < right_end - third]
+    if len(columns) < 2 or bottom == top:
+        return None
+    depths = [down[right == x].mean() for x in columns]
+    sinks = np.polyfit(columns, depths, 1)[0] * third
+    return _clear(float(sinks / (bottom - top)), SINKS)
+
+
+def _has_a_bar(glyph: np.ndarray) -> bool | None:
+    """Whether the glyph's bottom right holds more ink than its bottom left
+    (by BAR), as a G's bar makes it; a C has only its lower end there. The
+    quarters meet in the middle of the ink's spread, not of its box, so a
+    stray pixel beside the box doesn't move them. A G's bar lies about on
+    that middle, so in some fonts and sizes it barely counts as bottom ink,
+    and the shape can't tell."""
+    down, right = np.nonzero(glyph > 0.5)
+    middle = float(np.mean(_spread(down))), float(np.mean(_spread(right)))
+    return _clear(_bottom_right_over_left(glyph, middle), BAR)
+
+
+def _has_a_tail(glyph: np.ndarray) -> bool | None:
+    """Whether the glyph's bottom right holds more ink than its bottom left
+    (by TAIL), as a Q's tail makes it; an O's bottom is as heavy on both
+    sides. The quarters meet in the middle of the hole: a tail doesn't move
+    it, nor does a stray pixel beside the box, nor a round side whose
+    outermost column is a few pixels of arc."""
+    solid = glyph > 0.5
+    down, right = np.nonzero(fill_holes(solid) & ~solid)
+    if down.size == 0:
+        return None
+    return _clear(_bottom_right_over_left(glyph, (float(down.mean()), float(right.mean()))), TAIL)
+
+
+def _clear(measure: float, bounds: tuple[float, float]) -> bool | None:
+    """True at or above the bounds, False at or below them, None between."""
+    low, high = bounds
+    return True if measure >= high else False if measure <= low else None
+
+
+def _bottom_right_over_left(glyph: np.ndarray, middle: tuple[float, float]) -> float:
+    """Ink in the glyph's bottom-right quarter over its bottom-left one, the
+    quarters meeting at `middle` (row, column). Each pixel is a square, its
+    area shared between the quarters where the lines through `middle` cut it,
+    so a middle moved by a fraction of a pixel moves the ratio as little."""
+    down, right = np.nonzero(glyph > 0.5)
+    row, column = middle
+    below = np.clip(down + 0.5 - row, 0, 1)
+    rightward = np.clip(right + 0.5 - column, 0, 1)
+    return float((below * rightward).sum() / max(1e-9, (below * (1 - rightward)).sum()))
+
+
+def _spread(coordinates: np.ndarray) -> tuple[float, float]:
+    """Where the ink starts and ends along one axis, leaving out the SPREAD
+    percent at each end: a pixel or two of anti-aliasing beside the box."""
+    low, high = np.percentile(coordinates, (SPREAD, 100 - SPREAD))
+    return float(low), float(high)
 
 
 def _turns_left_at_its_foot(glyph: np.ndarray) -> bool:

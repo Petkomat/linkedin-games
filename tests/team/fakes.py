@@ -25,6 +25,9 @@ class FakeGitHub:
         self.merged: list[int] = []
         self.merge_error: Exception | None = None
         self.review_request_error: Exception | None = None
+        self.daily: dict[str, tuple[datetime, str | None]] = {}  # earlier daily runs: id -> (started, verdicts file)
+        self.history_error: Exception | None = None
+        self.download_errors: set[str] = set()  # daily runs whose artifact can't be downloaded
         self.now = T0
 
     # The interface the orchestrator uses.
@@ -90,6 +93,16 @@ class FakeGitHub:
 
     def all_issues(self, label: str) -> list[Issue]:
         return [issue for _, issue in sorted(self.issues.items()) if label in issue.labels]
+
+    def daily_runs(self) -> list[tuple[str, datetime]]:
+        if self.history_error:
+            raise self.history_error
+        return sorted(((run, started) for run, (started, _) in self.daily.items()), key=lambda r: r[1], reverse=True)
+
+    def daily_file(self, run: str, name: str) -> str | None:
+        if run in self.download_errors:
+            raise RuntimeError("gh run download: no valid artifacts found to download")
+        return self.daily[run][1]
 
     # Helpers for the tests.
 

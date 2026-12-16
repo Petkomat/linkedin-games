@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from team.github import GhGitHub
 
@@ -176,3 +177,46 @@ def test_a_run_started_when_it_was_created():
 def test_times_are_local():
     assert local("2026-11-17T08:00:00Z").tzinfo is None
     assert local("2026-11-17T08:00:00Z") == datetime(2026, 11, 17, 8, tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
+
+
+def test_the_earlier_daily_runs_are_main_s_finished_ones_with_when_they_started():
+    gh = Gh({"run list": [{"databaseId": 49713367947, "createdAt": "2026-12-16T03:50:49Z"}]})
+
+    assert GhGitHub(REPO, gh).daily_runs() == [("49713367947", local("2026-12-16T03:50:49Z"))]
+
+    args = gh.calls[0][0]
+    assert args[args.index("--workflow") + 1] == "daily.yml"
+    assert args[args.index("--branch") + 1] == "main"
+    assert args[args.index("--status") + 1] == "completed"
+
+
+class Download(Gh):
+    """`gh run download` that puts `files` into the folder it is given."""
+
+    def __init__(self, files: dict[str, str]) -> None:
+        super().__init__()
+        self.files = files
+        self.folders: list[Path] = []
+
+    def __call__(self, args: list[str], stdin: str | None = None) -> str:
+        folder = Path(args[args.index("--dir") + 1])
+        assert not list(folder.iterdir())  # a fresh one
+        self.folders.append(folder)
+        for name, text in self.files.items():
+            (folder / name).write_text(text, encoding="utf-8")
+        return super().__call__(args, stdin)
+
+
+def test_a_file_of_a_daily_run_s_artifact_is_downloaded_into_a_folder_of_its_own():
+    gh = Download({"verdicts.json": "{}"})
+
+    assert GhGitHub(REPO, gh).daily_file("42", "verdicts.json") == "{}"
+
+    args = gh.calls[0][0]
+    assert args[:5] == ["run", "download", "42", "-n", "daily"]
+    assert args[-2:] == ["--repo", REPO]
+    assert not gh.folders[0].exists()  # and removed again
+
+
+def test_a_file_that_the_artifact_does_not_have_is_none():
+    assert GhGitHub(REPO, Download({})).daily_file("42", "verdicts.json") is None

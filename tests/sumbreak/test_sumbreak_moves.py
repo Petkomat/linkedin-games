@@ -6,7 +6,7 @@ from engines.common.actions import Button, Drag, Think
 from engines.sumbreak.moves import moves
 from tests.helpers import solve_within
 
-from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, SUMBREAK13, board
+from .boards import SUMBREAK1, SUMBREAK5, SUMBREAK8, SUMBREAK10, SUMBREAK11, SUMBREAK12, SUMBREAK13, SUMBREAK14, board
 from .generator import random_puzzle
 from .rules import merged
 
@@ -62,6 +62,12 @@ def test_the_moves_play_out_the_first_4x4_board():
     final = play(SUMBREAK8, moves(SUMBREAK8))[-1]
 
     assert list(final.values()) == [1024]
+
+
+def test_the_moves_play_out_the_board_of_2026_12_10():
+    final = play(SUMBREAK14, moves(SUMBREAK14))[-1]
+
+    assert list(final.values()) == [16]
 
 
 @pytest.mark.parametrize("puzzle", [SUMBREAK5, SUMBREAK13])
