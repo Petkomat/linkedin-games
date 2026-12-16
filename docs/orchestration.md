@@ -71,13 +71,18 @@ and stops.
   incident.
 - **Watcher: did something break?** It reads and solves (never plays) today's
   board for every built game, then files one incident for each problem:
-  - `game:<name>`: that game failed to read or solve. The incident, and each
-    "Seen again" comment, says where the page was when the check ended and
-    why it failed: LinkedIn sent the guest away from the game's page (to the
-    hub, say), so the engine may be fine, or the board on the game's own page
-    didn't read or solve;
-  - `blocked`: every game failed, which probably means LinkedIn blocked the
-    guest;
+  - `game:<name>`: the board on that game's own page didn't read or solve. The
+    incident, and each "Seen again" comment, says where the page was when the
+    check ended and why it failed;
+  - `sent-away`: LinkedIn now and then sends the guest from a game's page
+    elsewhere (to the hub, say), so a single redirect files nothing and stays
+    in the run's log. A game sent away on 3 daily runs in a row is named in
+    this one incident, "LinkedIn sends the guest away", with where it was sent
+    from and to; the engine may be fine. Runs of one day count once, and a day
+    counts for a game only if every verdict on it that day is a redirect. A run
+    that kept no verdict on the game doesn't count;
+  - `blocked`: every game failed, redirects included, which probably means
+    LinkedIn blocked the guest;
   - `ci`: the latest `tests.yml` run on main is red;
   - `team`: a task has sat in a working stage for 24 hours with nothing
     happening to it. Your PC is off, or the orchestrator died. This is the
@@ -90,7 +95,9 @@ and stops.
   the incident, the next occurrence opens a new one.
 
 Screenshots go to the run's `daily` artifact. A Developer fetches them with
-`gh run download`.
+`gh run download`. The artifact also keeps each game's verdict in
+`verdicts.json`, which is how the Watcher knows what the earlier runs on main
+saw. If it can't read them, it says so in the log and files the rest.
 
 ### Changes on GitHub: every 60 seconds, on your PC
 

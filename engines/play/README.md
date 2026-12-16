@@ -259,8 +259,9 @@ its clickable texts. A check whose page ended up anywhere but the game's page
 (or a page below it) was sent away, as when LinkedIn sends a guest to the
 games hub; otherwise the board on the game's page didn't read or solve.
 `check_all` returns this per game as a `Verdict` ([`verdict.py`](verdict.py)),
-which the daily Watcher writes into its incidents. It saves `checks/<game>.png`
-and `.md`, and exits with 1 if any game fails.
+from which the daily Watcher files its incidents: a board that didn't read at
+once, a redirect only if it lasts (see [team/README.md](../../team/README.md)).
+It saves `checks/<game>.png` and `.md`, and exits with 1 if any game fails.
 
 GitHub Actions runs it every Sunday and Wednesday at 10:00 UTC, and on demand
 from the Actions tab ([`live-check.yml`](../../.github/workflows/live-check.yml)).
