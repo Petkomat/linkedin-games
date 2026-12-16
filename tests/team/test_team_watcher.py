@@ -3,7 +3,9 @@ into incidents, one open incident per problem."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+
+import pytest
 
 from engines.play.verdict import NOT_READ, SENT_AWAY, Verdict
 from team.watcher import watch
@@ -131,3 +133,111 @@ def test_a_waiting_owner_or_a_busy_team_is_no_incident():
     watch(github, checked(queens=True, zip=True), TITLES, RUN, T0)
 
     assert incidents(github) == []
+
+
+SHA = "bff4fd4a1c9e7f02b6d35c8e9a4f1d2b3c4e5f60"
+
+
+def closed_incident(github: FakeGitHub, game: str, when: datetime) -> int:
+    """An incident for `game`, filed a day before `when` and closed then."""
+    github.now = when - timedelta(days=1)
+    [number] = watch(github, {**checked(queens=True, tango=True), **checked(**{game: False})}, TITLES, RUN, github.now)
+    github.now = when
+    github.close(number)
+    return number
+
+
+def test_a_game_fixed_while_the_run_was_going_is_not_filed_again_and_the_log_says_why(capsys):
+    # Run 48432094413 tested code from before PR #60 merged and closed #57, then
+    # filed #68 for the engine that main had already fixed.
+    github = FakeGitHub()
+    number = closed_incident(github, "zip", T0 + timedelta(minutes=23))
+
+    opened = watch(github, checked(queens=True, zip=False, tango=True), TITLES, RUN, T0 + timedelta(hours=1), started=T0)
+
+    assert opened == []
+    assert incidents(github) == []
+    assert github.comments_on(number) == []
+    log = capsys.readouterr().out
+    assert "skipped Zip" in log
+    assert f"#{number}" in log
+
+
+def test_a_game_whose_last_incident_was_closed_before_the_run_is_filed():
+    github = FakeGitHub()
+    closed_incident(github, "zip", T0 - timedelta(minutes=1))
+
+    watch(github, checked(queens=True, zip=False, tango=True), TITLES, RUN, T0 + timedelta(hours=1), started=T0)
+
+    [incident] = incidents(github)
+    assert "Zip" in incident.title
+
+
+def test_another_games_incident_closed_during_the_run_holds_nothing_back():
+    github = FakeGitHub()
+    closed_incident(github, "tango", T0 + timedelta(minutes=23))
+
+    watch(github, checked(queens=True, zip=False, tango=True), TITLES, RUN, T0 + timedelta(hours=1), started=T0)
+
+    [incident] = incidents(github)
+    assert "Zip" in incident.title
+
+
+def test_an_open_incident_is_seen_again_even_if_an_earlier_one_closed_during_the_run():
+    github = FakeGitHub()
+    closed_incident(github, "zip", T0 + timedelta(minutes=23))
+    watch(github, checked(queens=True, zip=False, tango=True), TITLES, RUN, T0)
+    [incident] = incidents(github)
+
+    watch(github, checked(queens=True, zip=False, tango=True), TITLES, RUN + "3", T0 + timedelta(hours=1), started=T0)
+
+    assert incidents(github) == [incident]
+    assert RUN + "3" in github.comments_on(incident.number)[-1].body
+
+
+def test_every_game_failing_is_still_blocked_when_an_incident_closed_during_the_run():
+    github = FakeGitHub()
+    closed_incident(github, "zip", T0 + timedelta(minutes=23))
+
+    watch(github, checked(queens=False, zip=False, tango=False), TITLES, RUN, T0 + timedelta(hours=1), started=T0)
+
+    [incident] = incidents(github)
+    assert "block" in incident.title.lower()
+
+
+@pytest.mark.parametrize(
+    ("solved", "ci_failed"),
+    [
+        ({"queens": True, "zip": False}, False),  # a game
+        ({"queens": False, "zip": False}, False),  # blocked
+        ({"queens": True}, True),  # ci
+    ],
+)
+def test_every_incident_names_the_commit_the_run_tested(solved: dict[str, bool], ci_failed: bool):
+    github = FakeGitHub()
+
+    watch(github, checked(**solved), TITLES, RUN, T0, ci_failed=ci_failed, commit=SHA)
+
+    [incident] = incidents(github)
+    assert SHA in incident.body
+
+
+def test_the_silent_team_incident_names_the_commit_and_keeps_its_marker():
+    github = FakeGitHub()
+    github.open_issue("Zip misreads", labels=("stage:develop",), age=timedelta(hours=30))
+    watch(github, checked(queens=True), TITLES, RUN, T0, commit=SHA)
+
+    watch(github, checked(queens=True), TITLES, RUN + "3", T0, commit=SHA)
+
+    [incident] = incidents(github)
+    assert SHA in incident.body
+    assert len(github.comments_on(incident.number)) == 1
+
+
+def test_a_run_that_knows_no_commit_names_none():
+    github = FakeGitHub()
+
+    watch(github, checked(queens=True, zip=False), TITLES, RUN, T0)
+
+    [incident] = incidents(github)
+    assert "commit" not in incident.body

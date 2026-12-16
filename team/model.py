@@ -29,6 +29,7 @@ class Issue:
     created: datetime
     updated: datetime
     assignees: frozenset[str] = frozenset()
+    closed: datetime | None = None  # only all_issues reads it
 
     @property
     def stage(self) -> str | None:

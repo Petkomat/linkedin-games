@@ -170,3 +170,12 @@ def test_a_hub_the_scout_cannot_read_is_one_incident():
     assert "kind:incident" in incident.labels
     assert "games hub" in incident.title
     assert len(github.comments_on(incident.number)) == 1
+
+
+def test_the_hub_incident_names_the_commit_the_run_tested():
+    github = FakeGitHub()
+
+    scout(github, "<html><body>Sign in to continue</body></html>", BUILT, rules, RUN, commit="bff4fd4")
+
+    [incident] = github.open_issues()
+    assert "bff4fd4" in incident.body

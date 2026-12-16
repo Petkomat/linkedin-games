@@ -69,7 +69,10 @@ GitHub Actions, daily (daily.yml)        the owner's machine (python -m team run
 - **The Scout and the Watcher** are plain scripts, not agents
   ([scout.py](scout.py), [watcher.py](watcher.py), [daily.py](daily.py)).
   They run on GitHub at a random time each day, open each LinkedIn page once
-  as a guest, and stop at the first sign of a block.
+  as a guest, and stop at the first sign of a block. Every incident names the
+  commit the run tested. A failing game whose last incident was closed after
+  the run started is not filed, since the run tested code from before the fix;
+  the next daily run files it if it still fails.
 
 ## Running it
 

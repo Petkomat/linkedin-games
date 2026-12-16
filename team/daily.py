@@ -7,7 +7,9 @@ retried, and a blocked hub stops the run. What the Scout saw stays with the
 run: the hub's games in the log, scout/hub.png and hub.html in the artifact.
 
 Needs GH_TOKEN (the workflow's token) and GITHUB_REPOSITORY; GITHUB_RUN_ID
-and GITHUB_SERVER_URL make the issues link to the run.
+and GITHUB_SERVER_URL make the issues link to the run. GITHUB_SHA names the
+tested commit in incidents, and GITHUB_RUN_ID also tells when the run started,
+so that a game fixed since then isn't filed.
 """
 
 from __future__ import annotations
@@ -103,7 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("daily"))
     args = parser.parse_args(argv)
     repo = os.environ["GITHUB_REPOSITORY"]
-    run_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions/runs/{os.environ.get('GITHUB_RUN_ID', 'local')}"
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    run_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions/runs/{run_id or 'local'}"
+    commit = os.environ.get("GITHUB_SHA", "")
     github = GhGitHub(repo, gh(dict(os.environ)))
     now = datetime.now()
 
@@ -118,16 +122,18 @@ def main(argv: list[str] | None = None) -> int:
             page.close()
             if status in (429, 999) or status >= 500:
                 incident(github, "blocked", "LinkedIn blocked today's guest check",
-                         f"The games hub answered HTTP {status}, so the daily run stopped there. Run: {run_url}.", run_url, now)  # fmt: skip
+                         f"The games hub answered HTTP {status}, so the daily run stopped there. Run: {run_url}.", run_url, now,
+                         commit=commit)  # fmt: skip
                 print(f"The hub answered {status}; stopping.")
                 return 0
-            found = scout(github, html, built_slugs(), describe(browser, args.out / "scout"), run_url)
+            found = scout(github, html, built_slugs(), describe(browser, args.out / "scout"), run_url, commit=commit)
             print(f"Scout: {len(found)} new game(s) {found}")
             results = check_all(sorted(GAMES), args.out / "checks", browser)
         finally:
             browser.close()
     titles = {name: game.title for name, game in GAMES.items()}
-    opened = watch(github, results, titles, run_url, now, ci_failed=github.main_ci_failed())
+    started = github.run_started(run_id) if run_id else None
+    opened = watch(github, results, titles, run_url, now, ci_failed=github.main_ci_failed(), commit=commit, started=started)
     print(f"Watcher: {len(opened)} new incident(s) {opened}")
     return 0
 

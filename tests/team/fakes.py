@@ -48,6 +48,7 @@ class FakeGitHub:
 
     def close(self, number: int, not_planned: bool = False) -> None:
         self.closed[number] = "not planned" if not_planned else "completed"
+        self.issues[number] = replace(self.issues[number], closed=self.now)
 
     def add_sub_issue(self, parent: int, child: int) -> None:
         self.sub_issues.setdefault(parent, []).append(child)

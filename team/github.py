@@ -95,9 +95,18 @@ class GhGitHub:
 
     def all_issues(self, label: str) -> list[Issue]:
         """Open and closed issues with this label, for the Scout and the Watcher."""
-        fields = "number,title,body,author,labels,createdAt,updatedAt"
+        fields = "number,title,body,author,labels,createdAt,updatedAt,closedAt"
         return [
-            Issue(i["number"], i["title"], i.get("body") or "", i["author"]["login"], frozenset(x["name"] for x in i["labels"]), _time(i["createdAt"]), _time(i["updatedAt"]))
+            Issue(
+                i["number"],
+                i["title"],
+                i.get("body") or "",
+                i["author"]["login"],
+                frozenset(x["name"] for x in i["labels"]),
+                _time(i["createdAt"]),
+                _time(i["updatedAt"]),
+                closed=_time(i["closedAt"]) if i.get("closedAt") else None,
+            )
             for i in self._json("issue", "list", "--state", "all", "--label", label, "--limit", "500", "--json", fields)
         ]
 
@@ -145,6 +154,11 @@ class GhGitHub:
         self._gh("pr", "merge", str(pr), "--squash", "--delete-branch")
 
     # For the Watcher.
+
+    def run_started(self, run_id: str) -> datetime:
+        """When this workflow run was triggered, which is when the commit it
+        checks out was pinned, however late the checkout itself comes."""
+        return _time(self._json("run", "view", run_id, "--json", "createdAt")["createdAt"])
 
     def main_ci_failed(self, workflow: str = "tests.yml") -> bool:
         runs = self._json("run", "list", "--workflow", workflow, "--branch", "main", "--limit", "1", "--json", "conclusion,status")
