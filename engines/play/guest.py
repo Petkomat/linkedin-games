@@ -9,8 +9,12 @@ shot  saves what a game's page shows after its start screens, for any game,
       including one that isn't built yet (a slug like "sumbreak", or a URL).
 play  reads, solves and plays a built game with the usual human-like player,
       and saves DIR/<game>.png (the finished board or the result screen),
-      <game>.md (the solution) and <game>.webm (a video of the play). Exits
-      with 1 if it couldn't read or solve the board.
+      <game>.md (the solution) and <game>.webm (a video of the play). If it
+      couldn't read or solve the board, it says why, as the live check does
+      (see verdict.py): LinkedIn sent the guest away from the game's page,
+      say to the games hub, or the board on the game's page didn't read or
+      solve. It names the page it opened and where the page ended up, saves
+      what was there as DIR/<game>.png and exits with 1.
 """
 
 from __future__ import annotations

@@ -17,7 +17,7 @@ from engines.play.games import GAMES
 from engines.play.motion import INSTANT
 from engines.play.result import ResultWait
 from engines.play.timing import INSTANT as NO_WAITING
-from engines.play.verdict import SENT_AWAY, Verdict
+from engines.play.verdict import NOT_READ, SENT_AWAY, Verdict
 from tests.helpers import example
 
 from .pages import SCALE, hub_html, local_site, page_file, page_showing, showing
@@ -26,7 +26,7 @@ from .test_play_in_browser import gestures, one_by_one, presses, same_gestures
 pytest.importorskip("playwright.sync_api", reason="needs: uv sync --extra browser")
 
 from engines.play.browser import Player  # noqa: E402
-from engines.play.guest import game_url, play, recorded_page, run, shot  # noqa: E402
+from engines.play.guest import game_url, play, recorded_page, run, shot, told  # noqa: E402
 
 
 def test_a_slug_is_a_linkedin_game_page_and_a_url_stays_as_it_is():
@@ -114,17 +114,26 @@ def test_a_guest_play_whose_page_stays_blank_still_counts_and_keeps_the_last_scr
     assert (out / "queens.png").exists()
 
 
-def test_a_guest_play_without_a_board_plays_nothing_and_keeps_what_it_saw(browser, tmp_path):
+def test_a_guest_play_without_a_board_on_the_games_page_plays_nothing_says_so_and_keeps_what_it_saw(
+    browser, tmp_path, capsys
+):
     blank = tmp_path / "blank.html"
     blank.write_text("<p>Sign in to play</p>", encoding="utf-8")
     out = tmp_path / "out"
 
-    with recorded_page(browser, out / "zip.webm") as page:
-        verdict = play(page, GAMES["zip"], out, blank.as_uri(), Player(page, tempo=NO_WAITING, hand=INSTANT), start_wait=0, board_wait=2)
+    code = run(browser, GAMES["zip"], out, blank.as_uri(), start_wait=0, board_wait=2)
 
-    assert not verdict.solved
+    assert code == 1
+    printed = capsys.readouterr().out.splitlines()
+    assert printed[-1] == f"Not played: {NOT_READ}; opened {blank.as_uri()}, ended at {blank.as_uri()}; see {out}"
     assert (out / "zip.png").exists()
     assert not (out / "zip.md").exists()
+
+
+def test_a_played_game_says_played_and_where_the_files_are(tmp_path):
+    queens = GAMES["queens"].url
+
+    assert told(Verdict(queens, queens, solved=True), tmp_path / "out") == f"Played; see {tmp_path / 'out'}"
 
 
 def test_a_guest_play_sent_away_from_the_games_page_says_so_and_where_the_page_ended(browser, tmp_path, capsys):
