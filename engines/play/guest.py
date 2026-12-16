@@ -31,6 +31,7 @@ from .browser import Player
 from .check import BOARD_WAIT, START_WAIT, VIEWPORT, click_start_screens, start_and_read
 from .games import GAMES, Game, page_url
 from .report import report
+from .verdict import Verdict
 
 SETTLE = 5.0  # s for the board to show after the start screens, before a shot
 
@@ -70,25 +71,54 @@ def play(
     page: Page,
     game: Game,
     out: Path,
+    url: str | None = None,
     player: Player | None = None,
     start_wait: float = START_WAIT,
     board_wait: float = BOARD_WAIT,
-) -> bool:
-    """Start `game` on `page`, read and solve it, and play it like a person.
-    Saves out/<game>.md as soon as it's solved and out/<game>.png at the end,
-    the player's final screen (see Player.final_screen). False if no board
-    read and solved; the png then shows what was there."""
+) -> Verdict:
+    """Open `url` (the game's own page if None) on `page`, start `game`, read
+    and solve it, and play it like a person. Saves out/<game>.md as soon as
+    it's solved and out/<game>.png at the end, the player's final screen (see
+    Player.final_screen). The verdict says whether it was played and, if not,
+    where the page ended up and why, as the live check's does; the png then
+    shows what was there."""
+    url = url or game.url
+    page.goto(url)
     player = player or Player(page)
     board = start_and_read(page, player, game, start_wait, board_wait)
     out.mkdir(parents=True, exist_ok=True)
     if board is None:
         player.screenshot().save(out / f"{game.name}.png")
-        return False
+        return Verdict(url, page.url, solved=False)
     seen, actions = board
     (out / f"{game.name}.md").write_text(report(game, seen.puzzle, datetime.now()), encoding="utf-8")
     player.perform(actions, seen.grid)
     player.final_screen(game).save(out / f"{game.name}.png")
-    return True
+    return Verdict(url, page.url, solved=True)
+
+
+def run(
+    browser: Browser,
+    game: Game,
+    out: Path,
+    url: str | None = None,
+    start_wait: float = START_WAIT,
+    board_wait: float = BOARD_WAIT,
+) -> int:
+    """The play command: play `game` (see play) in a new context of `browser`,
+    on video in out/<game>.webm, and print how it went. 0 if played, else 1."""
+    with recorded_page(browser, out / f"{game.name}.webm") as page:
+        verdict = play(page, game, out, url, start_wait=start_wait, board_wait=board_wait)
+    print(told(verdict, out))
+    return 0 if verdict.solved else 1
+
+
+def told(verdict: Verdict, out: Path) -> str:
+    """What the play command prints at the end: played, or why not and where
+    the page ended up."""
+    if verdict.solved:
+        return f"Played; see {out}"
+    return f"Not played: {verdict.reason}; opened {verdict.url}, ended at {verdict.final_url}; see {out}"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -112,14 +142,9 @@ def main(argv: list[str] | None = None) -> int:
                 shot(page, args.out)
                 print(f"Saved {args.out}")
                 return 0
-            game = GAMES[args.game]
-            with recorded_page(browser, args.out / f"{game.name}.webm") as page:
-                page.goto(args.url or game.url)
-                played = play(page, game, args.out)
+            return run(browser, GAMES[args.game], args.out, args.url)
         finally:
             browser.close()
-    print(f"{'Played' if played else 'No solvable board'}; see {args.out}")
-    return 0 if played else 1
 
 
 if __name__ == "__main__":

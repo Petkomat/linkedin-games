@@ -17,15 +17,16 @@ from engines.play.games import GAMES
 from engines.play.motion import INSTANT
 from engines.play.result import ResultWait
 from engines.play.timing import INSTANT as NO_WAITING
+from engines.play.verdict import SENT_AWAY, Verdict
 from tests.helpers import example
 
-from .pages import SCALE, page_file, page_showing, showing
+from .pages import SCALE, hub_html, local_site, page_file, page_showing, showing
 from .test_play_in_browser import gestures, one_by_one, presses, same_gestures
 
 pytest.importorskip("playwright.sync_api", reason="needs: uv sync --extra browser")
 
 from engines.play.browser import Player  # noqa: E402
-from engines.play.guest import game_url, play, recorded_page, shot  # noqa: E402
+from engines.play.guest import game_url, play, recorded_page, run, shot  # noqa: E402
 
 
 def test_a_slug_is_a_linkedin_game_page_and_a_url_stays_as_it_is():
@@ -66,11 +67,11 @@ def test_a_guest_play_enters_the_moves_and_keeps_a_video_the_final_board_and_the
     out = tmp_path / "out"
 
     with recorded_page(browser, out / "queens.webm", device_scale_factor=SCALE, viewport=viewport) as page:
-        page.goto(url)
-        played = play(page, queens, out, Player(page, tempo=NO_WAITING, hand=INSTANT), start_wait=5, board_wait=8)
+        verdict = play(page, queens, out, url, Player(page, tempo=NO_WAITING, hand=INSTANT), start_wait=5, board_wait=8)
         recorded = gestures(page.evaluate("events"), original.grid)
 
-    assert played
+    assert verdict.solved
+    assert verdict.reason is None
     _start_click, *moves = recorded  # "Start game" lies over the board's first row
     assert same_gestures(moves, one_by_one(queens.moves(original.puzzle)))
     assert "Q" in (out / "queens.md").read_text(encoding="utf-8")
@@ -78,7 +79,7 @@ def test_a_guest_play_enters_the_moves_and_keeps_a_video_the_final_board_and_the
     assert (out / "queens.webm").stat().st_size > 0
 
 
-def play_queens1(browser, out, result_wait: ResultWait, **ending) -> bool:
+def play_queens1(browser, out, result_wait: ResultWait, **ending) -> Verdict:
     """A guest play of queens1.png behind a start screen, on a page that ends
     as `ending` says (see pages.page_showing). The board fills the window, as
     LinkedIn's board fills the middle of its page."""
@@ -86,9 +87,8 @@ def play_queens1(browser, out, result_wait: ResultWait, **ending) -> bool:
     _, viewport = showing(example("queens", "queens1.png"))
     url = page_file(out.parent, example("queens", "queens1.png"), scale=SCALE, behind_start_screen=True, **ending)
     with recorded_page(browser, out / "queens.webm", device_scale_factor=SCALE, viewport=viewport) as page:
-        page.goto(url)
         player = Player(page, tempo=NO_WAITING, hand=INSTANT, result_wait=result_wait)
-        return play(page, queens, out, player, start_wait=5, board_wait=8)
+        return play(page, queens, out, url, player, start_wait=5, board_wait=8)
 
 
 def test_a_guest_play_waits_out_a_blank_page_after_the_last_move_and_saves_what_shows_next(browser, tmp_path):
@@ -96,9 +96,9 @@ def test_a_guest_play_waits_out_a_blank_page_after_the_last_move_and_saves_what_
     out = tmp_path / "out"
     wait = ResultWait(first_look=0.5, limit=10, poll=0.2, settle=0.2)
 
-    played = play_queens1(browser, out, wait, blank_after_moves=presses("queens", "queens1.png"), back_after_ms=2500)
+    verdict = play_queens1(browser, out, wait, blank_after_moves=presses("queens", "queens1.png"), back_after_ms=2500)
 
-    assert played
+    assert verdict.solved
     queens = GAMES["queens"]
     saved = queens.scan(Image.open(out / "queens.png"))
     assert saved.puzzle == queens.scan(example("queens", "queens1.png")).puzzle
@@ -108,9 +108,9 @@ def test_a_guest_play_whose_page_stays_blank_still_counts_and_keeps_the_last_scr
     out = tmp_path / "out"
     wait = ResultWait(first_look=0.2, limit=1, poll=0.2, settle=0)
 
-    played = play_queens1(browser, out, wait, blank_after_moves=presses("queens", "queens1.png"))
+    verdict = play_queens1(browser, out, wait, blank_after_moves=presses("queens", "queens1.png"))
 
-    assert played
+    assert verdict.solved
     assert (out / "queens.png").exists()
 
 
@@ -120,9 +120,26 @@ def test_a_guest_play_without_a_board_plays_nothing_and_keeps_what_it_saw(browse
     out = tmp_path / "out"
 
     with recorded_page(browser, out / "zip.webm") as page:
-        page.goto(blank.as_uri())
-        played = play(page, GAMES["zip"], out, Player(page, tempo=NO_WAITING, hand=INSTANT), start_wait=0, board_wait=2)
+        verdict = play(page, GAMES["zip"], out, blank.as_uri(), Player(page, tempo=NO_WAITING, hand=INSTANT), start_wait=0, board_wait=2)
 
-    assert not played
+    assert not verdict.solved
     assert (out / "zip.png").exists()
     assert not (out / "zip.md").exists()
+
+
+def test_a_guest_play_sent_away_from_the_games_page_says_so_and_where_the_page_ended(browser, tmp_path, capsys):
+    # 2026-12-10: LinkedIn sent the guest from /games/sumbreak/ to the games
+    # hub, and guest play said only "No solvable board".
+    pages = {
+        "/games/sumbreak/": "<script>location.replace('/games/')</script>",
+        "/games/": hub_html(("Sumbreak", "/games/sumbreak/", False)),
+    }
+    out = tmp_path / "out"
+
+    with local_site(lambda path: (pages.get(path, ""), "text/html")) as (site, _):
+        code = run(browser, GAMES["sumbreak"], out, f"{site}games/sumbreak/", start_wait=0, board_wait=2)
+
+    assert code == 1
+    printed = capsys.readouterr().out.splitlines()
+    assert printed[-1] == f"Not played: {SENT_AWAY}; opened {site}games/sumbreak/, ended at {site}games/; see {out}"
+    assert (out / "sumbreak.png").exists(), "what the failed play saw"
