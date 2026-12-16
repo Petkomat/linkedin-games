@@ -259,13 +259,14 @@ its clickable texts. A check whose page ended up anywhere but the game's page
 (or a page below it) was sent away, as when LinkedIn sends a guest to the
 games hub; otherwise the board on the game's page didn't read or solve.
 `check_all` returns this per game as a `Verdict` ([`verdict.py`](verdict.py)),
-which the daily Watcher writes into its incidents. It saves `checks/<game>.png`
-and `.md`, and exits with 1 if any game fails. The agent team's `guest play`
-([`guest.py`](guest.py)) ends a play it couldn't make with the same verdict,
-for example `Not played: sent away from the game's page; opened
-https://www.linkedin.com/games/sumbreak/, ended at
-https://www.linkedin.com/games/; see .team/guest`, so a redirect isn't taken
-for a board that didn't read.
+from which the daily Watcher files its incidents: a board that didn't read at
+once, a redirect only if it lasts (see [team/README.md](../../team/README.md)).
+It saves `checks/<game>.png` and `.md`, and exits with 1 if any game fails. The
+agent team's `guest play` ([`guest.py`](guest.py)) ends a play it couldn't make
+with the same verdict, for example `Not played: sent away from the game's page;
+opened https://www.linkedin.com/games/sumbreak/, ended at
+https://www.linkedin.com/games/; see .team/guest`, so a redirect isn't taken for
+a board that didn't read.
 
 GitHub Actions runs it every Sunday and Wednesday at 10:00 UTC, and on demand
 from the Actions tab ([`live-check.yml`](../../.github/workflows/live-check.yml)).
