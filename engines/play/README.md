@@ -261,7 +261,12 @@ games hub; otherwise the board on the game's page didn't read or solve.
 `check_all` returns this per game as a `Verdict` ([`verdict.py`](verdict.py)),
 from which the daily Watcher files its incidents: a board that didn't read at
 once, a redirect only if it lasts (see [team/README.md](../../team/README.md)).
-It saves `checks/<game>.png` and `.md`, and exits with 1 if any game fails.
+It saves `checks/<game>.png` and `.md`, and exits with 1 if any game fails. The
+agent team's `guest play` ([`guest.py`](guest.py)) ends a play it couldn't make
+with the same verdict, for example `Not played: sent away from the game's page;
+opened https://www.linkedin.com/games/sumbreak/, ended at
+https://www.linkedin.com/games/; see .team/guest`, so a redirect isn't taken for
+a board that didn't read.
 
 GitHub Actions runs it every Sunday and Wednesday at 10:00 UTC, and on demand
 from the Actions tab ([`live-check.yml`](../../.github/workflows/live-check.yml)).
@@ -331,6 +336,11 @@ days.
   run with exit code 1, but the game after it is still played. The command
   line takes one game as before, several in the order given and each once,
   or `all`; it refuses no game, an unknown game, and `-o` with several.
+- `tests/play/test_play_guest.py` also runs `guest play` on a local page that
+  sends the guest to a local hub, and on a page of the game's own address
+  with no board. Both exit with 1, keep a screenshot of what was there, and
+  end with the exact line: sent away, or not read, with the page opened and
+  where it ended.
 
 ## Not done yet
 
