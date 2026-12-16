@@ -268,11 +268,14 @@ opened https://www.linkedin.com/games/sumbreak/, ended at
 https://www.linkedin.com/games/; see .team/guest`, so a redirect isn't taken for
 a board that didn't read.
 
-GitHub Actions runs it every Sunday and Wednesday at 10:00 UTC, and on demand
-from the Actions tab ([`live-check.yml`](../../.github/workflows/live-check.yml)).
-Each run's screenshots and solutions are kept as its `live-check` artifact.
-GitHub turns off scheduled workflows in a repository with no activity for 60
-days.
+GitHub Actions runs it as part of the daily run
+([`daily.yml`](../../.github/workflows/daily.yml)), at 08:30 UTC and then
+after a random wait of 0 to 2 hours. It can also be started by hand from the
+Actions tab, without the wait. That starts the whole daily run, not only the
+check, so the Scout runs too and both the Scout and the Watcher can file
+issues. The check's screenshots and solutions are under `checks/` in the run's
+`daily` artifact. GitHub turns off scheduled workflows in a repository with no
+activity for 60 days.
 
 ## Tests
 
