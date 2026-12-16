@@ -60,7 +60,16 @@ cell):
 4. **Word lengths:** below the board, each word is a row of light grey
    squares. The squares in each row are counted; the wide grey Undo button
    isn't square, so it doesn't count. wend1.png is cropped above them, so it
-   reads no lengths.
+   reads no lengths. A row of squares must be at least 0.15 of the pitch
+   tall. The squares measure 0.24 to 0.28 of it on wend2 and wend4 at every
+   size from half to 3 times. Without that floor, resized pages gained words
+   of one letter: the "How to play" box below has a light grey border with
+   rounded corners, and its letters have grey anti-aliased edges, and a
+   corner or an edge could leave a speck of grey as wide as it was tall. On
+   wend4 at 0.5 to 3 times, in steps of 0.05, that happened at 31 sizes,
+   among them Chrome's zoom of 67%, 80%, 90% and 110% and Windows' scaling of
+   175%. Those specks measure 0.03 of the pitch at most, and once 0.09 (a
+   letter's edge at 0.65 times).
 
 A tile covered by the mouse pointer can't be read, so take screenshots with
 the pointer off the board.
@@ -121,8 +130,7 @@ moved its middle enough to turn an N into an M or an O into a Q; now they go
 by the middle of the ink's spread or of the hole.
 
 wend4.png reads at its own size and enlarged 1.25 to 3 times, and its letters
-read printed lighter; enlarged 1.75 times, its word lengths gain two rows of
-one square (#74). The daily check takes its screenshots at device pixel
+read printed lighter. The daily check takes its screenshots at device pixel
 ratio 1, and the Windows screenshots read at every size from 0.75 to 3 times.
 Left as they are: made a pixel bolder and enlarged 1.25 or 1.5 times, the
 Linux M reads as a W or an H, and shrunk to 3/4, its A reads as an O.
