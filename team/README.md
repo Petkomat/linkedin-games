@@ -72,6 +72,9 @@ GitHub Actions, daily (daily.yml)        the owner's machine (python -m team run
   as a guest, and stop at the first sign of a block. LinkedIn now and then
   sends the guest away from a game's page, so the Watcher reports that only
   for a game sent away on 3 daily runs in a row, in one shared incident.
+  Every incident names the commit the run tested. A failing game whose last
+  incident was closed after the run started is not filed, since the run tested
+  code from before the fix; the next daily run files it if it still fails.
 
 ## Running it
 

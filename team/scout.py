@@ -137,13 +137,14 @@ def known_slugs(github: GitHub) -> set[str]:
     return {json.loads(m.group(1))["slug"] for issue in github.all_issues(NEW_GAME) for m in [MARK.search(issue.body)] if m}
 
 
-def scout(github: GitHub, html: str, built: set[str], describe: Callable[[HubGame], str], run_url: str) -> list[int]:
+def scout(github: GitHub, html: str, built: set[str], describe: Callable[[HubGame], str], run_url: str, commit: str = "") -> list[int]:
     """File a task for each new game on the hub; returns their numbers.
-    `describe` tells what a guest sees of the game (its rules)."""
+    `describe` tells what a guest sees of the game (its rules). `commit` is the
+    code the run tested, for an incident."""
     games = hub_games(html)
     if not games:
         incident(github, "hub", "The Scout can't read LinkedIn's games hub",
-                 f"The games hub showed no game cards: LinkedIn changed the page or blocked the guest. Run: {run_url}.", run_url)  # fmt: skip
+                 f"The games hub showed no game cards: LinkedIn changed the page or blocked the guest. Run: {run_url}.", run_url, commit=commit)  # fmt: skip
         return []
     run = run_url.rstrip("/").split("/")[-1]
     opened = []

@@ -155,6 +155,25 @@ def test_reviews_and_comments_on_a_pr_are_read_with_their_authors_oldest_first()
     assert [(c.author, c.body) for c in said] == [("team-bot", "Review 1 of 3"), ("owner", "Run the tests this time.")]
 
 
+def test_all_issues_say_when_they_were_closed():
+    closed = {**issue(7, "app/github-actions", ["kind:incident"]), "closedAt": "2026-11-17T11:00:00Z"}
+    still_open = {**issue(8, "app/github-actions", ["kind:incident"]), "closedAt": None}
+    gh = Gh({"issue list": [closed, still_open]})
+
+    first, second = GhGitHub(REPO, gh).all_issues("kind:incident")
+
+    assert (first.closed, second.closed) == (local("2026-11-17T11:00:00Z"), None)
+    args = gh.calls[0][0]
+    assert "closedAt" in args[args.index("--json") + 1].split(",")
+
+
+def test_a_run_started_when_it_was_created():
+    gh = Gh({"run view 42": {"createdAt": "2026-11-17T23:36:00Z"}})
+
+    assert GhGitHub(REPO, gh).run_started("42") == local("2026-11-17T23:36:00Z")
+    assert gh.calls[0][0] == ["run", "view", "42", "--json", "createdAt", "--repo", REPO]
+
+
 def test_times_are_local():
     assert local("2026-11-17T08:00:00Z").tzinfo is None
     assert local("2026-11-17T08:00:00Z") == datetime(2026, 11, 17, 8, tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
