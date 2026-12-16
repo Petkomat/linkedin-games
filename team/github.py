@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from collections.abc import Callable
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from .model import Comment, Issue, PullRequest
@@ -149,3 +150,16 @@ class GhGitHub:
     def main_ci_failed(self, workflow: str = "tests.yml") -> bool:
         runs = self._json("run", "list", "--workflow", workflow, "--branch", "main", "--limit", "1", "--json", "conclusion,status")
         return bool(runs) and runs[0].get("status") == "completed" and runs[0].get("conclusion") == "failure"
+
+    def daily_runs(self, workflow: str = "daily.yml") -> list[tuple[str, datetime]]:
+        """main's finished daily runs, newest first: (id, when it started)."""
+        runs = self._json("run", "list", "--workflow", workflow, "--branch", "main", "--status", "completed", "--limit", "20", "--json", "databaseId,createdAt")
+        return [(str(r["databaseId"]), _time(r["createdAt"])) for r in runs or []]
+
+    def daily_file(self, run_id: str, name: str) -> str | None:
+        """The file `name` of a daily run's `daily` artifact, None if the artifact
+        doesn't have it. Raises if the run has no artifact to download."""
+        with tempfile.TemporaryDirectory() as folder:
+            self._gh("run", "download", run_id, "-n", "daily", "--dir", folder)
+            file = Path(folder) / name
+            return file.read_text(encoding="utf-8") if file.is_file() else None
