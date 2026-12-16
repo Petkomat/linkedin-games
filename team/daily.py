@@ -5,6 +5,8 @@ Watcher checks every built game, then both file their issues. One fresh
 headless Chrome, never logged in; each page is opened once, nothing is
 retried, and a blocked hub stops the run. What the Scout saw stays with the
 run: the hub's games in the log, scout/hub.png and hub.html in the artifact.
+So does verdicts.json, each game's verdict, which later runs read to see
+whether LinkedIn keeps sending the guest away.
 
 Needs GH_TOKEN (the workflow's token) and GITHUB_REPOSITORY; GITHUB_RUN_ID
 and GITHUB_SERVER_URL make the issues link to the run.
@@ -29,7 +31,7 @@ from engines.play.games import GAMES, HUB_URL
 
 from .github import GhGitHub, gh
 from .scout import HubGame, how_to_play, hub_games, scout, wait_for_rules
-from .watcher import incident, watch
+from .watcher import incident, keep_verdicts, watch
 
 SETTLE = 5.0  # s for a new game's board to show after its start screens
 RULES_WAIT = 15.0  # s to look for the ? button, and then for the rules in its dialog
@@ -126,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
             results = check_all(sorted(GAMES), args.out / "checks", browser)
         finally:
             browser.close()
+    keep_verdicts(results, args.out, now)
     titles = {name: game.title for name, game in GAMES.items()}
     opened = watch(github, results, titles, run_url, now, ci_failed=github.main_ci_failed())
     print(f"Watcher: {len(opened)} new incident(s) {opened}")

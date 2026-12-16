@@ -69,7 +69,9 @@ GitHub Actions, daily (daily.yml)        the owner's machine (python -m team run
 - **The Scout and the Watcher** are plain scripts, not agents
   ([scout.py](scout.py), [watcher.py](watcher.py), [daily.py](daily.py)).
   They run on GitHub at a random time each day, open each LinkedIn page once
-  as a guest, and stop at the first sign of a block.
+  as a guest, and stop at the first sign of a block. LinkedIn now and then
+  sends the guest away from a game's page, so the Watcher reports that only
+  for a game sent away on 3 daily runs in a row, in one shared incident.
 
 ## Running it
 
