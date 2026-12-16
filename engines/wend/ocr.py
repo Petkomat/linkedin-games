@@ -9,7 +9,10 @@
 4. Below the board, each word is a row of light grey squares, one square per
    letter. Rows of flat light-grey pixels are cut into runs, and the runs
    about as wide as the row is tall are counted. The wide grey Undo button
-   is not square, so it doesn't count.
+   is not square, so it doesn't count. A row must also be at least
+   `SQUARE_MIN` of the pitch tall: the squares measure about a quarter of a
+   cell, and the specks of grey a box's rounded corner or a letter's edge
+   leaves below them, as wide as they are tall, a tenth at most.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ INK_BELOW = 128  # letters are near black, or dark green / brown on a highlight
 UNREADABLE = "?"  # a tile without a letter: no word can use it
 SQUARE_SHADE = (215, 236)  # the length squares (~228) between the card (~249) and page (~239)
 SQUARE_FIT = 0.25  # a square's width may differ this much from its row's height
+SQUARE_MIN = 0.15  # of the pitch: squares measure 0.24-0.28, box corners and text edges 0.09 at most
 
 
 @dataclass(frozen=True)
@@ -61,6 +65,8 @@ def _word_lengths(rgb: np.ndarray, grid: GridGeometry) -> tuple[int, ...]:
     lengths = []
     for rows in _runs(np.flatnonzero(shaded.any(axis=1))):
         height = len(rows)
+        if height < SQUARE_MIN * grid.pitch:
+            continue
         columns = _runs(np.flatnonzero(shaded[rows].any(axis=0)))
         squares = sum(abs(len(run) / height - 1) <= SQUARE_FIT for run in columns)
         if squares:
